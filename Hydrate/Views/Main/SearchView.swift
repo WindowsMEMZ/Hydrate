@@ -49,6 +49,8 @@ struct SearchView: View {
                         searchTokens = search.tokens
                         searchText = search.text
                         performSearch(searchTokens.map { $0.searchPrompt }.joined() + searchText)
+                        recentSearchInsert(search)
+                        updateSearchHistory()
                     }, label: {
                         HStack {
                             ForEach(search.tokens) { token in

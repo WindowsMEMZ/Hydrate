@@ -12,7 +12,6 @@ import DarockUI
 import Alamofire
 import MediaPlayer
 import AVFoundation
-import NaturalLanguage
 import DarockFoundation
 import SDWebImageSwiftUI
 @_spi(Advanced) import SwiftUIIntrospect
@@ -184,6 +183,7 @@ struct _NowPlayingContentView: View {
                         if let lyrics = transcriptions.asLyrics() {
                             LyricsView(
                                 lyrics: lyrics,
+                                translations: transcriptions.asLyricTranslations(),
                                 currentTime: displayedPlaybackTime,
                                 isScrubbing: isProgressDraging,
                                 onControlsVisibilityChange: setControlsVisible
@@ -682,10 +682,10 @@ private let _waitingProgressHeight: CGFloat = 34
 private let _controlsVisibilityScrollThreshold: CGFloat = 48
 private struct LyricsView: View {
     var lyrics: [ClosedRange<Double>: String]
+    var translations: [ClosedRange<Double>: String]
     var currentTime: Double
     var isScrubbing: Bool
     var onControlsVisibilityChange: (Bool) -> Void
-    @AppStorage("TranscriptionTranslationEnabled") private var transcriptionTranslationEnabled = false
     @State private var audioPlayer = AudioPlayer.shared
     @State private var currentIndex: Int
     @State private var lineHeights: [CGFloat] = []
@@ -699,15 +699,16 @@ private struct LyricsView: View {
     @State private var canResetShowingFullContent = false
     @State private var isShowingWaitingProgress = false
     @State private var pressedIndex: Int?
-    @State private var translations: [String?] = []
     
     init(
         lyrics: [ClosedRange<Double>: String],
+        translations: [ClosedRange<Double>: String] = [:],
         currentTime: Double,
         isScrubbing: Bool,
         onControlsVisibilityChange: @escaping (Bool) -> Void
     ) {
         self.lyrics = lyrics
+        self.translations = translations
         self.currentTime = currentTime
         self.isScrubbing = isScrubbing
         self.onControlsVisibilityChange = onControlsVisibilityChange
@@ -805,7 +806,7 @@ private struct LyricsView: View {
                                 range: range,
                                 index: index,
                                 text: lyrics[range]!,
-                                secondaryText: translations.count > index ? translations[index] : nil,
+                                secondaryText: translations[range],
                                 currentIndex: currentIndex,
                                 pageOffset: pageOffset,
                                 pageHeight: geometry.size.height,
@@ -878,17 +879,6 @@ private struct LyricsView: View {
                 .padding(.horizontal, 30)
                 .onChange(of: lyrics.count, initial: true) {
                     lineHeights = .init(repeating: 0, count: lyrics.count)
-                    
-                    if transcriptionTranslationEnabled {
-                        Task {
-                            let contents = lyricKeys.map { lyrics[$0]! }
-                            if NLLanguageRecognizer.dominantLanguage(for: contents.joined(separator: "\n")) == .japanese {
-                                if let results = await LyricTranslation.shared.translate(contents) {
-                                    translations = results
-                                }
-                            }
-                        }
-                    }
                 }
                 .onChange(of: currentTime, initial: true) {
                     // During an inter-lyric gap, keep the most recently started

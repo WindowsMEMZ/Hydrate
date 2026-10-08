@@ -12,7 +12,6 @@ import SwiftUI
 import Network
 import Foundation
 import NowPlaying
-import Translation
 import AVFoundation
 import GroupActivities
 import DarockFoundation
@@ -83,6 +82,7 @@ final class AudioPlayer: MediaSessionRepresentable {
     @ObservationIgnored
     @AppStorage("TranscriptionTranslationEnabled") private var transcriptionTranslationEnabled = false
     private var transcribingTask: Task<Void, Never>?
+    private var transcriptionTranslationTasks: [Int: Task<Void, Never>] = [:]
     var transcriptions: [Transcription]?
     
     private var groupSessionSubscriptions: [AnyCancellable] = []
@@ -197,8 +197,13 @@ final class AudioPlayer: MediaSessionRepresentable {
     }
     
     private func mediaDidUpdate() {
-        transcribingTask?.cancel()
-        transcribingTask = nil
+        let previousTranscribingTask = transcribingTask
+        previousTranscribingTask?.cancel()
+        transcribingTask = Task {
+            await previousTranscribingTask?.value
+        }
+        transcriptionTranslationTasks.values.forEach { $0.cancel() }
+        transcriptionTranslationTasks.removeAll()
         transcriptions = nil
         groupSessionSinkActivitiesTask?.cancel()
         groupSessionSubscriptions.removeAll()
@@ -242,8 +247,10 @@ final class AudioPlayer: MediaSessionRepresentable {
         }
         
         if media.lyrics == nil && autoTranscribeEnabled {
+            let cleanupTask = transcribingTask
             transcribingTask = Task { [weak self] in
-                guard let self else { return }
+                await cleanupTask?.value
+                guard !Task.isCancelled, let self else { return }
                 
                 transcriptions = []
                 let transcriber = await LyricsTranscriber(for: _player)
@@ -349,25 +356,40 @@ final class AudioPlayer: MediaSessionRepresentable {
             // modification requires exclusive access
             if let count = transcriptions?.count {
                 transcriptions?[count - 1] = last
-                
-                if result.isFinal, transcriptionTranslationEnabled {
-                    Task {
-                        let session = TranslationSession(installedSource: .init(identifier: "ja"), target: nil)
-                        if let result = try? await session.translate(last.string) {
-                            guard count == transcriptions?.count else { return }
-                            last.translation = result.targetText
-                            transcriptions?[count - 1] = last
-                        }
-                    }
+                if result.isFinal {
+                    _translateTranscription(last)
                 }
             }
         } else {
-            transcriptions?.append(.init(
+            let transcription = Transcription(
                 id: resultID,
                 attributedString: result.text,
                 isFinal: result.isFinal,
                 _timeRange: timeRange
-            ))
+            )
+            transcriptions?.append(transcription)
+            if result.isFinal {
+                _translateTranscription(transcription)
+            }
+        }
+    }
+    private func _translateTranscription(_ transcription: Transcription) {
+        guard transcriptionTranslationEnabled,
+              transcriptionTranslationTasks[transcription.id] == nil,
+              let mediaURL = media?.playURL else { return }
+        
+        let sourceText = transcription.string
+        transcriptionTranslationTasks[transcription.id] = Task { [weak self] in
+            let translation = await LyricTranslation.shared.translate(sourceText)
+            guard !Task.isCancelled,
+                  let self,
+                  media?.playURL == mediaURL,
+                  let translation,
+                  let index = transcriptions?.firstIndex(where: {
+                      $0.id == transcription.id && $0.string == sourceText
+                  }) else { return }
+            
+            transcriptions?[index].translation = translation
         }
     }
     
@@ -398,6 +420,15 @@ extension Array<AudioPlayer.Transcription> {
             }
         } else {
             return nil
+        }
+    }
+    
+    func asLyricTranslations() -> [ClosedRange<Double>: String] {
+        reduce(into: [:]) { partialResult, transcription in
+            if let range = transcription._timeRange,
+               let translation = transcription.translation {
+                partialResult.updateValue(translation, forKey: range)
+            }
         }
     }
 }

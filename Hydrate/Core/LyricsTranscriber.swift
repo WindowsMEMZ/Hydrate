@@ -167,13 +167,25 @@ final class LyricsTranscriber {
         }
         
         let analyzer = SpeechAnalyzer(modules: [transcriber])
-        try await analyzer.start(inputSequence: _audioBufferStream.stream)
-        
-        for try await result in transcriber.results {
-            for callback in transcriptionResultCallbacks {
-                callback(result)
+        do {
+            try await withTaskCancellationHandler {
+                try await analyzer.start(inputSequence: _audioBufferStream.stream)
+                
+                for try await result in transcriber.results {
+                    for callback in transcriptionResultCallbacks {
+                        callback(result)
+                    }
+                }
+            } onCancel: {
+                Task {
+                    await analyzer.cancelAndFinishNow()
+                }
             }
+        } catch {
+            await analyzer.cancelAndFinishNow()
+            throw error
         }
+        await analyzer.cancelAndFinishNow()
     }
     
     private func _appendBufferStream(
@@ -244,28 +256,35 @@ final class LyricsTranscriber {
         defer { dataStream.continuation.finish() }
         var magicContinuation: CheckedContinuation<Data, any Error>?
         
-        AF.streamRequest(url, headers: globalRequestHeaders)
-            .responseStream { stream in
-                switch stream.event {
-                case .stream(let data):
-                    if let continuation = magicContinuation {
-                        magicContinuation = nil
-                        continuation.resume(returning: data.get())
-                    }
-                    dataStream.continuation.yield(with: data)
-                case .complete(let completion):
-                    if let error = completion.error,
-                       let continuation = magicContinuation {
-                        magicContinuation = nil
-                        continuation.resume(throwing: error)
-                    }
+        let streamRequest = AF.streamRequest(
+            url,
+            headers: globalRequestHeaders
+        ).responseStream { stream in
+            switch stream.event {
+            case .stream(let data):
+                if let continuation = magicContinuation {
+                    magicContinuation = nil
+                    continuation.resume(returning: data.get())
                 }
+                dataStream.continuation.yield(with: data)
+            case .complete(let completion):
+                if let continuation = magicContinuation {
+                    magicContinuation = nil
+                    continuation.resume(
+                        throwing: completion.error ?? TranscriberError.unsupportedType
+                    )
+                }
+                dataStream.continuation.finish()
             }
+        }
+        defer { streamRequest.cancel() }
         
-        let _firstData: Data = try await withCheckedThrowingContinuation {
-            continuation in
-            
-            magicContinuation = continuation
+        let _firstData: Data = try await withTaskCancellationHandler {
+            try await withCheckedThrowingContinuation { continuation in
+                magicContinuation = continuation
+            }
+        } onCancel: {
+            streamRequest.cancel()
         }
         let fileTypeHint = try { () -> AudioFileTypeID in
             let magic = Array(_firstData.prefix(4))
@@ -370,6 +389,9 @@ final class LyricsTranscriber {
         }
         
         let parsingStreamDataTask = Task {
+            defer {
+                procedureDataPtr.pointee.audioBufferStream.continuation.finish()
+            }
             guard let fileStream = procedureDataPtr.pointee.audioFileStream
             else { return }
             
@@ -402,17 +424,34 @@ final class LyricsTranscriber {
         defer { parsingStreamDataTask.cancel() }
         
         let analyzer = SpeechAnalyzer(modules: [transcriber])
-        try await analyzer.start(
-            inputSequence: procedureDataPtr.pointee.audioBufferStream.stream
-        )
-        
-        for try await result in transcriber.results {
-            if Task.isCancelled {
-                return
+        do {
+            try await withTaskCancellationHandler {
+                try await analyzer.start(
+                    inputSequence: procedureDataPtr.pointee.audioBufferStream.stream
+                )
+                let finishingTask = Task {
+                    try await analyzer.finalizeAndFinishThroughEndOfInput()
+                }
+                defer { finishingTask.cancel() }
+                
+                for try await result in transcriber.results {
+                    receiveResult(result)
+                }
+                try await finishingTask.value
+            } onCancel: {
+                streamRequest.cancel()
+                Task {
+                    await analyzer.cancelAndFinishNow()
+                }
             }
-            
-            receiveResult(result)
+        } catch {
+            await analyzer.cancelAndFinishNow()
+            parsingStreamDataTask.cancel()
+            await parsingStreamDataTask.value
+            throw error
         }
+        await analyzer.cancelAndFinishNow()
+        await parsingStreamDataTask.value
     }
     
     private func ensureTranscriber() throws(TranscriberError) {
