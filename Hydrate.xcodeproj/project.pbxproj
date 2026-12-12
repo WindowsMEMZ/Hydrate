@@ -54,6 +54,8 @@
 		8CE4D67E2F31B11C004757C6 /* ColorThief.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8CE4D67D2F31B11C004757C6 /* ColorThief.swift */; };
 		8CEF72E22FDAB9C400EE37B5 /* EnvironmentReader.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8CEF72E12FDAB9C000EE37B5 /* EnvironmentReader.swift */; };
 		8CEF72E42FDAE5A500EE37B5 /* LyricsTranscriber.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8CEF72E32FDAE59F00EE37B5 /* LyricsTranscriber.swift */; };
+		AC0100000000000000000003 /* PlaybackQueue.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC0100000000000000000001 /* PlaybackQueue.swift */; };
+		AC0100000000000000000004 /* NowPlayingQueueView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC0100000000000000000002 /* NowPlayingQueueView.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -104,6 +106,8 @@
 		8CE4D67D2F31B11C004757C6 /* ColorThief.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ColorThief.swift; sourceTree = "<group>"; };
 		8CEF72E12FDAB9C000EE37B5 /* EnvironmentReader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EnvironmentReader.swift; sourceTree = "<group>"; };
 		8CEF72E32FDAE59F00EE37B5 /* LyricsTranscriber.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LyricsTranscriber.swift; sourceTree = "<group>"; };
+		AC0100000000000000000001 /* PlaybackQueue.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlaybackQueue.swift; sourceTree = "<group>"; };
+		AC0100000000000000000002 /* NowPlayingQueueView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NowPlayingQueueView.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -177,6 +181,7 @@
 			children = (
 				8C43EACF2FE970C900065C74 /* ContentView.swift */,
 				8C43EAD22FE970C900065C74 /* NowPlayingView.swift */,
+				AC0100000000000000000002 /* NowPlayingQueueView.swift */,
 				8C43EAE62FE970F800065C74 /* Main */,
 				8C43EAE72FE9712000065C74 /* Work */,
 				8C43EAE52FE970CD00065C74 /* Preferences */,
@@ -226,6 +231,7 @@
 				8CD0E1D62DC33EEA00997186 /* Combine.swift */,
 				8CD0E1D02DC325F900997186 /* GlobalProperties.swift */,
 				8C4D05F92FD959000085611C /* AudioPlayer.swift */,
+				AC0100000000000000000001 /* PlaybackQueue.swift */,
 				8CD0E1A62DC24F5B00997186 /* LyricParsers.swift */,
 				8CEF72E32FDAE59F00EE37B5 /* LyricsTranscriber.swift */,
 				8C9E66052FE2D367003AD34F /* LyricTranslation.swift */,
@@ -342,6 +348,8 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				AC0100000000000000000004 /* NowPlayingQueueView.swift in Sources */,
+				AC0100000000000000000003 /* PlaybackQueue.swift in Sources */,
 				8CC1FF5A2FE46D5200028371 /* Tips.swift in Sources */,
 				8CD0E1D32DC3286100997186 /* StarButton.swift in Sources */,
 				8CD0E1DD2DC3B07400997186 /* UIRepresentable.swift in Sources */,

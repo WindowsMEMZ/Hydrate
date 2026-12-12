@@ -168,11 +168,16 @@ struct _NowPlayingContentView: View {
     @State private var volumeDragingNewValue = Double(AVAudioSession.sharedInstance().outputVolume)
     @State private var volumeObserver: NSKeyValueObservation?
     @State private var bluetoothOutputDevice: AVAudioSessionPortDescription?
+    @State private var isShowingQueue = false
+    @State private var playbackControlsHeight: CGFloat = 300
     var body: some View {
         VStack {
             if let media = audioPlayer.media {
                 ZStack {
-                    if let lyrics = media.lyrics, !lyrics.isEmpty {
+                    if isShowingQueue {
+                        NowPlayingQueueView()
+                            .padding(.bottom, playbackControlsHeight)
+                    } else if let lyrics = media.lyrics, !lyrics.isEmpty {
                         LyricsView(
                             lyrics: lyrics,
                             currentTime: displayedPlaybackTime,
@@ -348,31 +353,21 @@ struct _NowPlayingContentView: View {
                                     .frame(width: 50, height: 30)
                                     Spacer()
                                     Button {
-                                        var transaction = Transaction()
-                                        transaction.disablesAnimations = true
-                                        withTransaction(transaction) {
-                                            if audioPlayer.repeatMode == .off {
-                                                audioPlayer.repeatMode = .one
-                                            } else {
-                                                audioPlayer.repeatMode = .off
-                                            }
+                                        withAnimation(.easeInOut(duration: 0.2)) {
+                                            isShowingQueue.toggle()
                                         }
                                         resetMenuDismissTimer()
                                     } label: {
-                                        if audioPlayer.repeatMode == .off {
-                                            Image(systemName: "repeat.1")
-                                                .foregroundStyle(.white.opacity(0.6))
-                                        } else {
-                                            Circle()
-                                                .fill(.white.opacity(0.6))
-                                                .inversedMask {
-                                                    Image(systemName: "repeat.1")
-                                                }
-                                        }
+                                        Image(systemName: "list.bullet")
+                                            .foregroundStyle(isShowingQueue ? .black : .white.opacity(0.6))
+                                            .frame(width: 35, height: 30)
+                                            .background(isShowingQueue ? .white.opacity(0.9) : .clear, in: .rect(cornerRadius: 7))
                                     }
                                     .buttonStyle(.plain)
                                     .font(.system(size: 20))
                                     .frame(width: 35, height: 30)
+                                    .accessibilityLabel(isShowingQueue ? String(localized: "隐藏播放列表") : String(localized: "显示播放列表"))
+                                    .accessibilityAddTraits(isShowingQueue ? .isSelected : [])
                                     Spacer()
                                 }
                                 HStack {
@@ -386,6 +381,11 @@ struct _NowPlayingContentView: View {
                                 .fixedSize(horizontal: false, vertical: true)
                             }
                             .padding(.bottom, 30)
+                            .onGeometryChange(for: CGFloat.self) { geometry in
+                                geometry.size.height
+                            } action: { height in
+                                playbackControlsHeight = height
+                            }
                             .offset(y: areControlsVisible ? 0 : 72)
                         }
                     }
@@ -464,8 +464,8 @@ struct _NowPlayingContentView: View {
         audioPlayer.audioDuration ?? 0
     }
     var alwaysShowControls: Bool {
-        audioPlayer.media?.lyrics == nil
-        && audioPlayer.transcriptions?.asLyrics() == nil
+        isShowingQueue
+            || (audioPlayer.media?.lyrics == nil && audioPlayer.transcriptions?.asLyrics() == nil)
     }
     var areControlsVisible: Bool {
         isShowingControls || alwaysShowControls

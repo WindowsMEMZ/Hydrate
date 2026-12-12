@@ -326,6 +326,26 @@
         }
       }
     },
+    "列表循环" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Repeat All"
+          }
+        }
+      }
+    },
+    "单曲循环" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Repeat One"
+          }
+        }
+      }
+    },
     "取消下载" : {
       "localizations" : {
         "en" : {
@@ -416,6 +436,16 @@
         }
       }
     },
+    "已关闭" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Off"
+          }
+        }
+      }
+    },
     "已存储" : {
       "localizations" : {
         "en" : {
@@ -426,12 +456,43 @@
         }
       }
     },
+    "已开启" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "On"
+          }
+        }
+      }
+    },
     "已添加到收藏" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Favorited"
+          }
+        }
+      }
+    },
+    "待播清单" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Playing Next"
+          }
+        }
+      }
+    },
+    "循环播放" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Repeat"
           }
         }
       }
@@ -696,6 +757,16 @@
         }
       }
     },
+    "显示播放列表" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show Playing Next"
+          }
+        }
+      }
+    },
     "更多%@的作品" : {
       "localizations" : {
         "en" : {
@@ -732,6 +803,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Downloading Contents"
+          }
+        }
+      }
+    },
+    "正在播放" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Now Playing"
+          }
+        }
+      }
+    },
+    "没有待播音频" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No Upcoming Audio"
           }
         }
       }
@@ -846,6 +939,9 @@
         }
       }
     },
+    "空播放列表" : {
+
+    },
     "简体中文" : {
       "shouldTranslate" : false
     },
@@ -858,6 +954,9 @@
           }
         }
       }
+    },
+    "继续播放" : {
+
     },
     "翻译目标语言" : {
       "localizations" : {
@@ -955,6 +1054,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "General"
+          }
+        }
+      }
+    },
+    "隐藏播放列表" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hide Playing Next"
+          }
+        }
+      }
+    },
+    "随机播放" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Shuffle"
           }
         }
       }

@@ -99,18 +99,7 @@ private struct ContentsOfTrack<TrailingArena: View>: View {
             switch track.type {
             case .audio:
                 Button(action: {
-                    Task {
-                        let lyrics = await parseLyrics(for: track, in: tracks, of: work)
-                        let playURL = DownloadManager.shared.contentURL(track: track, of: work)?.absoluteString ?? track.mediaStreamUrl!
-                        AudioPlayer.shared.media = .init(
-                            sourceWork: work,
-                            sourceTracks: tracks,
-                            currentTrack: track,
-                            playURL: playURL,
-                            playFileName: String(track.title.dropLast(4)),
-                            lyrics: lyrics
-                        )
-                    }
+                    AudioPlayer.shared.startPlayback(of: track, in: tracks, of: work)
                 }, label: {
                     HStack(alignment: .top) {
                         Spacer(minLength: 0)

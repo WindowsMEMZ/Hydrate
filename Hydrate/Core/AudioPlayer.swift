@@ -25,6 +25,16 @@ final class AudioPlayer: MediaSessionRepresentable {
     let _player: AVQueuePlayer = .init()
     var media: NowPlayingInfo? {
         didSet {
+            guard media?.playURL != oldValue?.playURL
+                    || media?.currentTrack != oldValue?.currentTrack
+                    || media?.sourceWork.id != oldValue?.sourceWork.id else {
+                media?.makePersistent()
+                return
+            }
+            if queue.currentItem != media?.currentTrack
+                || media?.sourceWork.id != oldValue?.sourceWork.id {
+                resetQueueFromMedia()
+            }
             mediaDidUpdate()
         }
     }
@@ -38,6 +48,12 @@ final class AudioPlayer: MediaSessionRepresentable {
             repeatModeDidUpdate()
         }
     }
+    var isShuffleEnabled: Bool {
+        didSet {
+            UserDefaults.standard.set(isShuffleEnabled, forKey: "PlayerShuffleEnabled")
+            queue.setShuffleEnabled(isShuffleEnabled)
+        }
+    }
     
     init() {
         self.media = .persistent
@@ -45,6 +61,8 @@ final class AudioPlayer: MediaSessionRepresentable {
         self.repeatMode = .init(
             rawValue: UserDefaults.standard.integer(forKey: "PlayerRepeatMode")
         ) ?? .off
+        self.isShuffleEnabled = UserDefaults.standard.bool(forKey: "PlayerShuffleEnabled")
+        resetQueueFromMedia()
         mediaDidUpdate()
         
         _player.publisher(for: \.timeControlStatus).sink { [weak self] status in
@@ -76,6 +94,8 @@ final class AudioPlayer: MediaSessionRepresentable {
     private var _playbackStateUpdateDate = Date.now
     var elapsedTime: TimeInterval = 0
     private var mediaSession: MediaSession<AudioPlayer>?
+    private var queue = PlaybackQueue<TrackStructure>()
+    private var lyricsLoadingTask: Task<Void, Never>?
     
     @ObservationIgnored
     @AppStorage("AutoTranscribeEnabled") private var autoTranscribeEnabled = false
@@ -122,6 +142,8 @@ final class AudioPlayer: MediaSessionRepresentable {
     var commands: [MediaCommand] {[
         .play { self.play() },
         .pause { self.pause() },
+        .next { self.playNext() },
+        .previous { self.playPrevious() },
         .seekToPosition { [unowned self] time in
             await _player.seek(to: CMTime(seconds: time, preferredTimescale: 60000))
         },
@@ -141,9 +163,15 @@ final class AudioPlayer: MediaSessionRepresentable {
         },
         .changeRepeatMode(
             current: repeatMode,
-            supported: [.off, .one]
+            supported: [.off, .all, .one]
         ) { [unowned self] mode in
             repeatMode = mode
+        },
+        .changeShuffleMode(
+            current: isShuffleEnabled ? .items : .off,
+            supported: [.off, .items]
+        ) { [unowned self] mode in
+            isShuffleEnabled = mode == .items
         }
     ]}
     
@@ -169,9 +197,57 @@ final class AudioPlayer: MediaSessionRepresentable {
     var currentTime: TimeInterval {
         _player.currentTime().seconds
     }
+    var upcomingTracks: [TrackStructure] {
+        queue.upcomingItems
+    }
+    
+    func startPlayback(
+        of track: TrackStructure,
+        in tracks: [TrackStructure],
+        of work: Work
+    ) {
+        let audioTracks = playableTracks(in: tracks, sharingFolderWith: track, of: work)
+        guard let index = audioTracks.firstIndex(of: track) else { return }
+        queue.reset(with: Array(audioTracks[index...]), shuffled: isShuffleEnabled)
+        playQueuedTrack(track, in: tracks, of: work)
+    }
+    
+    func playUpcomingTrack(at offset: Int) {
+        guard let media,
+              queue.selectUpcoming(at: offset),
+              let track = queue.currentItem else { return }
+        playQueuedTrack(track, in: media.sourceTracks, of: media.sourceWork)
+    }
+    
+    func playNext() {
+        guard let media,
+              queue.advance(repeating: repeatMode == .all),
+              let track = queue.currentItem else { return }
+        playQueuedTrack(track, in: media.sourceTracks, of: media.sourceWork)
+    }
+    
+    func playPrevious() {
+        guard let media else { return }
+        guard currentTime < 3, queue.retreat(), let track = queue.currentItem else {
+            seek(to: 0)
+            return
+        }
+        playQueuedTrack(track, in: media.sourceTracks, of: media.sourceWork)
+    }
+    
+    func cycleRepeatMode() {
+        switch repeatMode {
+        case .off: repeatMode = .all
+        case .all: repeatMode = .one
+        default: repeatMode = .off
+        }
+    }
     
     func play() {
         _activateMediaSessionIfNeeded()
+        if let duration = audioDuration, currentTime >= duration {
+            seek(to: 0)
+        }
         _playbackState = .buffering
         _player.play()
     }
@@ -197,6 +273,7 @@ final class AudioPlayer: MediaSessionRepresentable {
     }
     
     private func mediaDidUpdate() {
+        lyricsLoadingTask?.cancel()
         let previousTranscribingTask = transcribingTask
         previousTranscribingTask?.cancel()
         transcribingTask = Task {
@@ -209,7 +286,12 @@ final class AudioPlayer: MediaSessionRepresentable {
         groupSessionSubscriptions.removeAll()
         groupSession = nil
         
-        guard let media else { return }
+        guard let media else {
+            _player.removeAllItems()
+            audioDuration = nil
+            elapsedTime = 0
+            return
+        }
         
         let mediaURL = URL(string: media.playURL)!
         var _urlAssetOptions: [String: Any]?
@@ -221,17 +303,37 @@ final class AudioPlayer: MediaSessionRepresentable {
         let asset = AVURLAsset(url: mediaURL, options: _urlAssetOptions)
         let newItem = AVPlayerItem(asset: asset)
         _player.replaceCurrentItem(with: newItem)
+        elapsedTime = 0
         repeatModeDidUpdate()
         if !media.preventAutoPlaying {
             Task {
                 _ = try? await AVAudioSession.sharedInstance().activate()
+                guard self._player.currentItem === newItem else { return }
                 self.play()
             }
         }
         
         audioDuration = nil
         Task {
-            audioDuration = try? await newItem.asset.load(.duration).seconds
+            let duration = try? await newItem.asset.load(.duration).seconds
+            guard _player.currentItem === newItem else { return }
+            audioDuration = duration?.isFinite == true ? duration : nil
+        }
+        if media.lyrics == nil {
+            lyricsLoadingTask = Task {
+                let lyrics = await parseLyrics(
+                    for: media.currentTrack,
+                    in: media.sourceTracks,
+                    of: media.sourceWork
+                )
+                guard !Task.isCancelled, _player.currentItem === newItem else { return }
+                self.media?.lyrics = lyrics
+                if lyrics != nil {
+                    transcribingTask?.cancel()
+                    transcriptionTranslationTasks.values.forEach { $0.cancel() }
+                    transcriptions = nil
+                }
+            }
         }
         
         Task.detached {
@@ -241,6 +343,7 @@ final class AudioPlayer: MediaSessionRepresentable {
                     Color(red: Double($0.r) / 255, green: Double($0.g) / 255, blue: Double($0.b) / 255)
                 }
                 await MainActor.run {
+                    guard self._player.currentItem === newItem else { return }
                     self.artworkBackgroundColors = colors
                 }
             }
@@ -320,23 +423,69 @@ final class AudioPlayer: MediaSessionRepresentable {
             forKey: "PlayerRepeatMode"
         )
         
-        switch repeatMode {
-        case .off:
-            _player.actionAtItemEnd = .advance
-        case .one:
-            _player.actionAtItemEnd = .none
-        case .all:
-            _player.actionAtItemEnd = .advance
-            os_log(.fault, "Unsupported media repeat mode: all")
-        @unknown default:
-            _player.actionAtItemEnd = .advance
-        }
+        // Keep the completed item available while the app advances its logical queue.
+        _player.actionAtItemEnd = .pause
     }
     private func playerItemDidReachEnd(_ item: AVPlayerItem?) {
-        guard repeatMode == .one, item === _player.currentItem else { return }
+        guard item === _player.currentItem else { return }
         
-        _player.seek(to: .zero)
-        _player.play()
+        if repeatMode == .one {
+            seek(to: 0)
+            _player.play()
+        } else {
+            playNext()
+        }
+    }
+    
+    private func playableTracks(
+        in tracks: [TrackStructure],
+        sharingFolderWith track: TrackStructure,
+        of work: Work
+    ) -> [TrackStructure] {
+        (tracks.folderContents(containing: track) ?? []).filter {
+            $0.type == .audio
+                && (DownloadManager.shared.contentURL(track: $0, of: work) != nil
+                    || URL(string: $0.mediaStreamUrl ?? "")?.scheme != nil)
+        }
+    }
+    
+    private func resetQueueFromMedia() {
+        guard let media else {
+            queue.reset(with: [], shuffled: isShuffleEnabled)
+            return
+        }
+        let tracks = playableTracks(
+            in: media.sourceTracks,
+            sharingFolderWith: media.currentTrack,
+            of: media.sourceWork
+        )
+        let remaining = tracks.firstIndex(of: media.currentTrack).map { Array(tracks[$0...]) }
+            ?? [media.currentTrack]
+        queue.reset(with: remaining, shuffled: isShuffleEnabled)
+    }
+    
+    private func playQueuedTrack(
+        _ track: TrackStructure,
+        in tracks: [TrackStructure],
+        of work: Work
+    ) {
+        guard let url = DownloadManager.shared.contentURL(track: track, of: work)
+                ?? URL(string: track.mediaStreamUrl ?? ""), url.scheme != nil else { return }
+        if media?.currentTrack == track,
+           media?.sourceWork.id == work.id,
+           media?.playURL == url.absoluteString {
+            seek(to: 0)
+            play()
+            return
+        }
+        media = .init(
+            sourceWork: work,
+            sourceTracks: tracks,
+            currentTrack: track,
+            playURL: url.absoluteString,
+            playFileName: (track.title as NSString).deletingPathExtension,
+            lyrics: nil
+        )
     }
     
     private func _updateTranscription(

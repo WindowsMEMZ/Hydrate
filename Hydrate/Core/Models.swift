@@ -144,6 +144,18 @@ extension Array<TrackStructure> {
         }
         return result
     }
+    
+    func folderContents(containing track: TrackStructure) -> [TrackStructure]? {
+        if contains(track) {
+            return self
+        }
+        for folder in self where folder.type == .folder {
+            if let contents = folder.children?.folderContents(containing: track) {
+                return contents
+            }
+        }
+        return nil
+    }
 }
 
 struct NowPlayingInfo: Codable {
