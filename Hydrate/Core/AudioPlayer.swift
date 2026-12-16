@@ -23,6 +23,7 @@ final class AudioPlayer: MediaSessionRepresentable {
     let id: String = UUID().uuidString
     
     let _player: AVQueuePlayer = .init()
+    private(set) var audioTap: PlaybackAudioTap?
     var media: NowPlayingInfo? {
         didSet {
             guard media?.playURL != oldValue?.playURL
@@ -86,12 +87,12 @@ final class AudioPlayer: MediaSessionRepresentable {
         _networkPathMonitor.cancel()
     }
     
-    var artworkBackgroundColors = Array(repeating: Color(uiColor: .darkGray), count: 16)
     var audioDuration: TimeInterval?
     var _playbackState = MediaPlaybackSnapshot.PlaybackState.stopped {
         didSet { _playbackStateUpdateDate = .now }
     }
     private var _playbackStateUpdateDate = Date.now
+    private var lyricSeek: (id: UUID, time: TimeInterval)?
     var elapsedTime: TimeInterval = 0
     private var mediaSession: MediaSession<AudioPlayer>?
     private var queue = PlaybackQueue<TrackStructure>()
@@ -194,6 +195,7 @@ final class AudioPlayer: MediaSessionRepresentable {
             media?.sourceWork.userRating = newValue ? 5 : nil
         }
     }
+    var pendingLyricTime: TimeInterval? { lyricSeek?.time }
     var currentTime: TimeInterval {
         _player.currentTime().seconds
     }
@@ -245,7 +247,7 @@ final class AudioPlayer: MediaSessionRepresentable {
     
     func play() {
         _activateMediaSessionIfNeeded()
-        if let duration = audioDuration, currentTime >= duration {
+        if lyricSeek == nil, let duration = audioDuration, currentTime >= duration {
             seek(to: 0)
         }
         _playbackState = .buffering
@@ -254,7 +256,28 @@ final class AudioPlayer: MediaSessionRepresentable {
     func pause() {
         _player.pause()
     }
+    func seekPrecisely(to time: TimeInterval, startPlayback: Bool = false) {
+        guard let item = _player.currentItem, time.isFinite else { return }
+        let id = UUID()
+        lyricSeek = (id, time)
+        elapsedTime = time
+        _player.seek(
+            to: CMTime(seconds: time, preferredTimescale: 60000),
+            toleranceBefore: .zero,
+            toleranceAfter: .zero
+        ) { [weak self, weak item] finished in
+            Task { @MainActor in
+                guard let self, self.lyricSeek?.id == id else { return }
+                self.lyricSeek = nil
+                guard let item, self._player.currentItem === item else { return }
+                self.elapsedTime = finished ? time : self.currentTime
+            }
+        }
+        if startPlayback { play() }
+    }
+    
     func seek(to time: TimeInterval) {
+        lyricSeek = nil
         _player.seek(to: CMTime(seconds: time, preferredTimescale: 60000))
         elapsedTime = time
     }
@@ -273,6 +296,7 @@ final class AudioPlayer: MediaSessionRepresentable {
     }
     
     private func mediaDidUpdate() {
+        lyricSeek = nil
         lyricsLoadingTask?.cancel()
         let previousTranscribingTask = transcribingTask
         previousTranscribingTask?.cancel()
@@ -287,6 +311,7 @@ final class AudioPlayer: MediaSessionRepresentable {
         groupSession = nil
         
         guard let media else {
+            audioTap = nil
             _player.removeAllItems()
             audioDuration = nil
             elapsedTime = 0
@@ -302,6 +327,8 @@ final class AudioPlayer: MediaSessionRepresentable {
         }
         let asset = AVURLAsset(url: mediaURL, options: _urlAssetOptions)
         let newItem = AVPlayerItem(asset: asset)
+        let tap = PlaybackAudioTap(item: newItem)
+        audioTap = tap
         _player.replaceCurrentItem(with: newItem)
         elapsedTime = 0
         repeatModeDidUpdate()
@@ -336,19 +363,6 @@ final class AudioPlayer: MediaSessionRepresentable {
             }
         }
         
-        Task.detached {
-            guard let (data, _) = try? await URLSession.shared.data(from: URL(string: media.sourceWork.mainCoverUrl)!) else { return }
-            if let image = UIImage(data: data) {
-                let colors = ColorThief.getPalette(from: image, colorCount: 16)!.map {
-                    Color(red: Double($0.r) / 255, green: Double($0.g) / 255, blue: Double($0.b) / 255)
-                }
-                await MainActor.run {
-                    guard self._player.currentItem === newItem else { return }
-                    self.artworkBackgroundColors = colors
-                }
-            }
-        }
-        
         if media.lyrics == nil && autoTranscribeEnabled {
             let cleanupTask = transcribingTask
             transcribingTask = Task { [weak self] in
@@ -356,7 +370,7 @@ final class AudioPlayer: MediaSessionRepresentable {
                 guard !Task.isCancelled, let self else { return }
                 
                 transcriptions = []
-                let transcriber = await LyricsTranscriber(for: _player)
+                let transcriber = await LyricsTranscriber(audioTap: tap)
                 let constrained = isNetworkConstrained
                 do {
                     if !isNetworkConstrained {
@@ -415,7 +429,7 @@ final class AudioPlayer: MediaSessionRepresentable {
             _playbackState = .playing(rate: _player.rate)
         @unknown default: break
         }
-        elapsedTime = currentTime
+        elapsedTime = pendingLyricTime ?? currentTime
     }
     private func repeatModeDidUpdate() {
         UserDefaults.standard.set(

@@ -757,6 +757,19 @@
         }
       }
     },
+    "显示封面" : {
+
+    },
+    "播放页背景随音乐律动" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Animate Playback Background to Music"
+          }
+        }
+      }
+    },
     "显示播放列表" : {
       "localizations" : {
         "en" : {
@@ -766,6 +779,9 @@
           }
         }
       }
+    },
+    "显示歌词" : {
+
     },
     "更多%@的作品" : {
       "localizations" : {

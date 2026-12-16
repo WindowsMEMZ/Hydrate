@@ -10,7 +10,6 @@ import DarockUI
 import Alamofire
 import AVFoundation
 import DarockFoundation
-import SDWebImageSwiftUI
 @_spi(Advanced) import SwiftUIIntrospect
 
 struct ContentView: View {
@@ -20,6 +19,7 @@ struct ContentView: View {
     @AppStorage("AccountToken") private var accountToken = ""
     @AppStorage("MainTabSelection") private var tabSelection = 1
     @State private var audioPlayer = AudioPlayer.shared
+    @State private var playerTransition = PlayerSheetTransition()
     @State private var isNowPlayingPresented = false
     var body: some View {
         ZStack(alignment: .bottom) {
@@ -69,7 +69,7 @@ struct ContentView: View {
             }
         }
         .sheet(isPresented: $isNowPlayingPresented) {
-            NowPlayingView()
+            NowPlayingView(transition: playerTransition)
         }
         .ignoresSafeArea(edges: .top)
     }
@@ -77,17 +77,12 @@ struct ContentView: View {
     var nowPlayingAccessoryView: some View {
         HStack {
             if let media = audioPlayer.media {
-                WebImage(url: URL(string: media.sourceWork.samCoverUrl)) { image in
-                    image.resizable()
-                } placeholder: {
-                    Rectangle()
-                        .fill(Color.gray)
-                        .redacted(reason: .placeholder)
-                }
-                .scaledToFill()
+                PlayerCover(
+                    transition: playerTransition,
+                    url: media.sourceWork.thumbnailCoverUrl,
+                    isThumbnail: true
+                )
                 .frame(width: 35, height: 35)
-                .clipped()
-                .clipShape(RoundedRectangle(cornerRadius: 8))
                 VStack(alignment: .leading, spacing: 0) {
                     Text(media.sourceWork.title)
                         .font(.system(size: 13, weight: .semibold))

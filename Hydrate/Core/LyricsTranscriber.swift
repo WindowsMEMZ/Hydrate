@@ -13,11 +13,11 @@ import AVFoundation
 import AudioToolbox
 
 final class LyricsTranscriber {
-    let player: AVPlayer
+    private let audioTap: PlaybackAudioTap
     private var transcriber: SpeechTranscriber!
     
-    init(for player: AVPlayer) async {
-        self.player = player
+    init(audioTap: PlaybackAudioTap) async {
+        self.audioTap = audioTap
         
         if let locale = await SpeechTranscriber.supportedLocale(
             equivalentTo: .init(identifier: "ja")
@@ -32,10 +32,6 @@ final class LyricsTranscriber {
             equivalent to 'ja'
             """)
         }
-    }
-    
-    deinit {
-        player.currentItem?.audioMix = nil
     }
     
     static func ensureAssets(
@@ -64,7 +60,6 @@ final class LyricsTranscriber {
     
     // MARK: - Realtime transcribing
     
-    private var _processingFormat: AudioStreamBasicDescription?
     private var _analyzerConverter: AnalyzerInputConverter?
     private var _audioBufferStream = AsyncStream.makeStream(
         of: AnalyzerInput.self
@@ -102,69 +97,7 @@ final class LyricsTranscriber {
         )!
         _analyzerConverter = AnalyzerInputConverter(analyzerFormat: format)
         
-        var callbacks = MTAudioProcessingTapCallbacks(
-            version: kMTAudioProcessingTapCallbacksVersion_0,
-            clientInfo: Unmanaged.passUnretained(self).toOpaque(),
-            init: { _, clientInfo, storageOut in
-                storageOut.pointee = clientInfo
-            },
-            finalize: { _ in },
-            prepare: { tap, _, format in
-                let storage = MTAudioProcessingTapGetStorage(tap)
-                let client = Unmanaged<LyricsTranscriber>.fromOpaque(storage)
-                    .takeUnretainedValue()
-                client._processingFormat = format.pointee
-            },
-            unprepare: { _ in },
-            process: {
-                tap,
-                numberFrames,
-                flags,
-                bufferListInOut,
-                numberFramesOut,
-                flagsOut in
-                
-                let status = MTAudioProcessingTapGetSourceAudio(
-                    tap,
-                    numberFrames,
-                    bufferListInOut,
-                    flagsOut,
-                    nil,
-                    numberFramesOut
-                )
-                
-                if status == noErr {
-                    let storage = MTAudioProcessingTapGetStorage(tap)
-                    let client = Unmanaged<LyricsTranscriber>
-                        .fromOpaque(storage)
-                        .takeUnretainedValue()
-                    client._appendBufferStream(
-                        bufferList: bufferListInOut
-                    )
-                }
-            }
-        )
-        
-        var tap: MTAudioProcessingTap?
-        MTAudioProcessingTapCreate(
-            kCFAllocatorDefault,
-            &callbacks,
-            kMTAudioProcessingTapCreationFlag_PostEffects,
-            &tap
-        )
-        if let tap {
-            let inputParameters = AVMutableAudioMixInputParameters(
-                track: try? await player.currentItem?.asset
-                    .loadTracks(withMediaType: .audio).first
-            )
-            inputParameters.audioTapProcessor = tap
-            
-            let audioMix = AVMutableAudioMix()
-            audioMix.inputParameters = [inputParameters]
-            await MainActor.run {
-                player.currentItem?.audioMix = audioMix
-            }
-        }
+        await audioTap.setTranscriber(self)
         
         let analyzer = SpeechAnalyzer(modules: [transcriber])
         do {
@@ -188,19 +121,13 @@ final class LyricsTranscriber {
         await analyzer.cancelAndFinishNow()
     }
     
-    private func _appendBufferStream(
-        bufferList: UnsafeMutablePointer<AudioBufferList>
+    func appendBufferStream(
+        bufferList: UnsafeMutablePointer<AudioBufferList>,
+        format description: AudioStreamBasicDescription
     ) {
-        guard var _format = _processingFormat else {
-            os_log(.fault, "processingFormat is unexpectedly absent")
-            return
-        }
-        let format = AVAudioFormat(streamDescription: &_format)!
-        
-        let buffer = AVAudioPCMBuffer(
-            pcmFormat: format,
-            bufferListNoCopy: bufferList
-        )!
+        var description = description
+        guard let format = AVAudioFormat(streamDescription: &description),
+              let buffer = AVAudioPCMBuffer(pcmFormat: format, bufferListNoCopy: bufferList) else { return }
         if let inputs = try? _analyzerConverter?.convert(buffer, at: nil) {
             for input in inputs {
                 _audioBufferStream.continuation.yield(input)

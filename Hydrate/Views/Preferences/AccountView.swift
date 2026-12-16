@@ -20,6 +20,7 @@ struct AccountView: View {
     @AppStorage("AutoTranscribeEnabled") private var autoTranscribeEnabled = false
     @AppStorage("TranscriptionTranslationEnabled") private var transcriptionTranslationEnabled = false
     @AppStorage("TranscriptionTranslationTarget") private var transcriptionTranslationTarget = ""
+    @AppStorage("PlaybackBackgroundRespondsToAudio") private var respondsToAudio = true
     @AppStorage("BlurContentInAppSwitcher") private var blurContentInAppSwitcher = false
     @AppStorage("DownloadSubtitleWithAudio") private var downloadSubtitleWithAudio = true
     var body: some View {
@@ -46,6 +47,7 @@ struct AccountView: View {
                     })
                 }
                 Section {
+                    Toggle("播放页背景随音乐律动", isOn: $respondsToAudio)
                     Toggle("在 App 切换器中模糊内容", isOn: $blurContentInAppSwitcher)
                 } header: {
                     Text("通用")

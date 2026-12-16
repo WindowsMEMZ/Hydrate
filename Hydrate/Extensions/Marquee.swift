@@ -28,7 +28,7 @@ extension View {
 @MainActor
 @Observable
 private final class MarqueeCoordinator {
-    private(set) var startDate = Date()
+    private(set) var startTime = ContinuousClock.now
     private(set) var movementDuration: TimeInterval = 7.5
     private var distances: [UUID: CGFloat] = [:]
     
@@ -56,7 +56,7 @@ private final class MarqueeCoordinator {
     private func updateTiming() {
         let longestDistance = distances.values.max() ?? 0
         movementDuration = min(max(TimeInterval(longestDistance / 40), 5), 30)
-        startDate = Date()
+        startTime = .now
     }
 }
 
@@ -88,63 +88,81 @@ private struct MarqueeModifier: ViewModifier {
     @State private var contentSize = CGSize.zero
     @State private var containerSize = CGSize.zero
     @State private var participantID = UUID()
+    @State private var scrolling = false
     
     func body(content: Content) -> some View {
-        TimelineView(.animation(minimumInterval: 1.0 / 60.0, paused: !needsScrolling)) { context in
-            GeometryReader { geometry in
-                ZStack(alignment: .leading) {
+        GeometryReader { geometry in
+            ZStack(alignment: .leading) {
+                content
+                    .frame(maxWidth: .infinity)
+                    .background {
+                        GeometryReader { contentGeometry in
+                            Color.clear
+                                .onChange(of: contentGeometry.size, initial: true) {
+                                    contentSize = contentGeometry.size
+                                }
+                        }
+                    }
+                    .onChange(of: geometry.size, initial: true) {
+                        containerSize = geometry.size
+                    }
+                if needsScrolling {
                     content
-                        .frame(maxWidth: .infinity)
-                        .background {
-                            GeometryReader { contentGeometry in
-                                Color.clear
-                                    .onChange(of: contentGeometry.size, initial: true) {
-                                        contentSize = contentGeometry.size
-                                    }
-                            }
-                        }
-                        .onChange(of: geometry.size, initial: true) {
-                            containerSize = geometry.size
-                        }
-                    if needsScrolling {
-                        content
-                            .offset(x: contentSize.width + spacing)
-                    }
+                        .offset(x: contentSize.width + spacing)
                 }
-                .fixedSize(horizontal: true, vertical: false)
-                .offset(x: contentOffset(at: context.date))
-                .padding(.leading, -leadingFade)
-                .padding(.trailing, -trailingFade)
-                .mask(alignment: .leading) {
-                    HStack(spacing: 0) {
-                        LinearGradient(
-                            colors: [.black.opacity(0.3), .black],
-                            startPoint: .leading,
-                            endPoint: .trailing
-                        )
-                        .frame(width: leadingFade)
-                        Rectangle()
-                        LinearGradient(
-                            colors: [.black, .black.opacity(0.3)],
-                            startPoint: .leading,
-                            endPoint: .trailing
-                        )
-                        .frame(width: trailingFade)
-                    }
-                    .frame(
-                        width: containerSize.width + leadingFade + trailingFade,
-                        height: contentSize.height
+            }
+            .fixedSize(horizontal: true, vertical: false)
+            .offset(x: leadingFade - (scrolling && needsScrolling ? scrollDistance : 0))
+            .padding(.leading, -leadingFade)
+            .padding(.trailing, -trailingFade)
+            .mask(alignment: .leading) {
+                HStack(spacing: 0) {
+                    LinearGradient(
+                        colors: [.black.opacity(0.3), .black],
+                        startPoint: .leading,
+                        endPoint: .trailing
                     )
-                    .offset(x: -leadingFade)
+                    .frame(width: leadingFade)
+                    Rectangle()
+                    LinearGradient(
+                        colors: [.black, .black.opacity(0.3)],
+                        startPoint: .leading,
+                        endPoint: .trailing
+                    )
+                    .frame(width: trailingFade)
                 }
+                .frame(
+                    width: containerSize.width + leadingFade + trailingFade,
+                    height: contentSize.height
+                )
+                .offset(x: -leadingFade)
             }
         }
         .frame(height: contentSize.height, alignment: .leading)
-        .onChange(of: scrollDistance, initial: true) {
+        .onChange(of: needsScrolling ? scrollDistance : 0, initial: true) {
             coordinator.update(
                 id: participantID,
                 distance: needsScrolling ? scrollDistance : nil
             )
+        }
+        .task(id: coordinator.startTime) {
+            // Group changes restart the shared pause, then SwiftUI interpolates
+            // the offset without rebuilding the label and its gradient every frame.
+            withTransaction(Transaction(animation: nil)) { scrolling = false }
+            guard needsScrolling else { return }
+            let duration = coordinator.movementDuration
+            var start = coordinator.startTime
+            while !Task.isCancelled {
+                start += .seconds(coordinator.pauseDuration)
+                try? await Task.sleep(until: start, clock: .continuous)
+                guard !Task.isCancelled else { return }
+                withAnimation(.linear(duration: duration)) { scrolling = true }
+                start += .seconds(duration)
+                try? await Task.sleep(until: start, clock: .continuous)
+                guard !Task.isCancelled else { return }
+                withTransaction(Transaction(animation: nil)) { scrolling = false }
+                start = max(start, .now)
+            }
         }
         .onDisappear {
             coordinator.remove(id: participantID)
@@ -163,20 +181,5 @@ private struct MarqueeModifier: ViewModifier {
     
     private var scrollDistance: CGFloat {
         contentSize.width + spacing
-    }
-    
-    private func contentOffset(at date: Date) -> CGFloat {
-        guard needsScrolling else { return leadingFade }
-        
-        let movementDuration = coordinator.movementDuration
-        let cycleDuration = coordinator.pauseDuration + movementDuration
-        let elapsed = max(date.timeIntervalSince(coordinator.startDate), 0)
-            .truncatingRemainder(dividingBy: cycleDuration)
-        guard elapsed >= coordinator.pauseDuration else {
-            return leadingFade
-        }
-        
-        let progress = (elapsed - coordinator.pauseDuration) / movementDuration
-        return leadingFade - scrollDistance * progress
     }
 }
