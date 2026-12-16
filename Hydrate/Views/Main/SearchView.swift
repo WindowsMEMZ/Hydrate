@@ -6,8 +6,6 @@
 //
 
 import SwiftUI
-import DarockUI
-import DarockFoundation
 import SDWebImageSwiftUI
 
 struct SearchView: View {
@@ -30,8 +28,11 @@ struct SearchView: View {
                     }
                 }
             if isLoadingMore {
-                ProgressView()
-                    .centerAligned()
+                HStack {
+                    Spacer()
+                    ProgressView()
+                    Spacer()
+                }
             } else if searchResults.isEmpty && !recentSearches.isEmpty {
                 HStack {
                     Text("最近搜索")
@@ -116,8 +117,10 @@ struct SearchView: View {
         }
         .navigationTitle("搜索")
         .onAppear {
-            if let jsonString = try? String(contentsOfFile: NSHomeDirectory() + "/Documents/RecentSearches.json", encoding: .utf8) {
-                recentSearches = getJsonData([RecentSearchItem].self, from: jsonString) ?? []
+            if let data = try? Data(
+                contentsOf: URL(filePath: NSHomeDirectory() + "/Documents/RecentSearches.json")
+            ) {
+                recentSearches = (try? JSONDecoder().decode([RecentSearchItem].self, from: data)) ?? []
             }
         }
         .onChange(of: searchText) {
@@ -156,22 +159,28 @@ struct SearchView: View {
         isLoadingMore = true
         currentPage = 1
         totalPage = 0
-        requestJSON("https://api.asmr.one/api/search/\(text.urlEncoded())?order=create_date&sort=desc&page=1&subtitle=0&includeTranslationWorks=true") { respJson, isSuccess in
+        Networking.requestJSON("https://api.asmr.one/api/search/\(text.urlEncoded())?order=create_date&sort=desc&page=1&subtitle=0&includeTranslationWorks=true") { respJson, isSuccess in
             if isSuccess {
-                searchResults = getJsonData([Work].self, from: respJson["works"].rawString()!) ?? []
+                searchResults = (try? JSONDecoder().decode(
+                    [Work].self,
+                    from: try! respJson["works"].rawData()
+                )) ?? []
                 totalPage = (respJson["pagination"]["totalCount"].int ?? 1) / (respJson["pagination"]["pageSize"].int ?? 1) + 1
-                currentPage++
+                currentPage += 1
             }
             isLoadingMore = false
         }
     }
     func loadMore() {
         isLoadingMore = true
-        requestJSON("https://api.asmr.one/api/search/\((searchTokens.map { $0.searchPrompt }.joined() + searchText).urlEncoded())?order=create_date&sort=desc&page=\(currentPage)&subtitle=0&includeTranslationWorks=true") { respJson, isSuccess in
+        Networking.requestJSON("https://api.asmr.one/api/search/\((searchTokens.map { $0.searchPrompt }.joined() + searchText).urlEncoded())?order=create_date&sort=desc&page=\(currentPage)&subtitle=0&includeTranslationWorks=true") { respJson, isSuccess in
             if isSuccess {
-                searchResults += getJsonData([Work].self, from: respJson["works"].rawString()!) ?? []
+                searchResults += (try? JSONDecoder().decode(
+                    [Work].self,
+                    from: try! respJson["works"].rawData()
+                )) ?? []
                 totalPage = (respJson["pagination"]["totalCount"].int ?? 1) / (respJson["pagination"]["pageSize"].int ?? 1) + 1
-                currentPage++
+                currentPage += 1
             }
             isLoadingMore = false
         }
@@ -184,8 +193,13 @@ struct SearchView: View {
         }
     }
     func updateSearchHistory() {
-        if let jsonString = jsonString(from: recentSearches) {
-            try? jsonString.write(toFile: NSHomeDirectory() + "/Documents/RecentSearches.json", atomically: true, encoding: .utf8)
+        if let _data = try? JSONEncoder().encode(recentSearches),
+           let jsonString = String(data: _data, encoding: .utf8) {
+            try? jsonString.write(
+                toFile: NSHomeDirectory() + "/Documents/RecentSearches.json",
+                atomically: true,
+                encoding: .utf8
+            )
         }
     }
 }

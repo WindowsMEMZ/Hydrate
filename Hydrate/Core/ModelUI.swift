@@ -7,8 +7,6 @@
 
 import SwiftUI
 import NotifKit
-import Alamofire
-import DarockFoundation
 import SDWebImageSwiftUI
 
 struct _WorkPreviewView: View {
@@ -60,7 +58,7 @@ struct _WorkContextActions: View {
             if !accountToken.isEmpty {
                 if work.userRating != nil {
                     Button("从收藏中移除", systemImage: "trash", role: .destructive) {
-                        requestJSON(
+                        Networking.requestJSON(
                             "https://api.asmr.one/api/review?work_id=\(work.id)",
                             method: .delete,
                             headers: globalRequestHeaders
@@ -75,11 +73,10 @@ struct _WorkContextActions: View {
                     }
                 } else {
                     Button("收藏", systemImage: "star") {
-                        requestJSON(
+                        Networking.requestJSON(
                             "https://api.asmr.one/api/review",
                             method: .put,
                             parameters: ["work_id": work.id, "rating": 5, "review_text": nil, "progress": nil],
-                            encoding: JSONEncoding.default,
                             headers: globalRequestHeaders
                         ) { _, isSuccess in
                             if isSuccess {
@@ -136,12 +133,15 @@ struct _WorkContextActions: View {
     }
     
     private func downloadAll() {
-        requestString(
+        Networking.requestData(
             "https://api.asmr.one/api/tracks/\(work.id)?v=1",
             headers: globalRequestHeaders
-        ) { respStr, isSuccess in
+        ) { respData, isSuccess in
             if isSuccess,
-               let tracks = getJsonData([TrackStructure].self, from: respStr) {
+               let tracks = try? JSONDecoder().decode(
+                [TrackStructure].self,
+                from: respData
+               ) {
                 DownloadManager.shared.downloadAll(tracks, of: work)
             }
         }

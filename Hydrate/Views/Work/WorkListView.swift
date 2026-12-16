@@ -6,7 +6,6 @@
 //
 
 import SwiftUI
-import DarockUI
 import SDWebImageSwiftUI
 
 struct WorkListView: View {
@@ -165,7 +164,13 @@ struct WorkListView: View {
                     }
                 }
             }
-            .centerAligned()
+            .wrapIf(true) { content in
+                HStack {
+                    Spacer()
+                    content
+                    Spacer()
+                }
+            }
             .padding(.horizontal, -10)
         case .plain:
             ForEach(works) { work in

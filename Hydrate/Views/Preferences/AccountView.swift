@@ -6,11 +6,8 @@
 //
 
 import SwiftUI
-import DarockUI
 import NotifKit
-import Alamofire
 import Translation
-import DarockFoundation
 
 struct AccountView: View {
     @Environment(\.dismiss) private var dismiss
@@ -145,17 +142,19 @@ struct AccountView: View {
                 Section {
                     Button(action: {
                         isLoggingIn = true
-                        requestJSON("https://api.asmr.one/api/auth/me", method: .post, parameters: ["name": usernameInput, "password": passwordInput], encoding: JSONEncoding.default) { respJson, isSuccess in
-                            if isSuccess {
-                                if let token = respJson["token"].string, let username = respJson["user"]["name"].string {
-                                    accountToken = token
-                                    cachedUserName = username
-                                    dismiss()
-                                } else if let error = respJson["error"].string {
-                                    NKTipper.automaticStyle.present(text: error, symbol: "xmark.circle.fill")
-                                } else {
-                                    NKTipper.automaticStyle.present(text: "未知错误", symbol: "xmark.circle.fill")
-                                }
+                        Networking.requestJSON(
+                            "https://api.asmr.one/api/auth/me",
+                            method: .post,
+                            parameters: ["name": usernameInput, "password": passwordInput]
+                        ) { respJson, isSuccess in
+                            if isSuccess, let token = respJson["token"].string, let username = respJson["user"]["name"].string {
+                                accountToken = token
+                                cachedUserName = username
+                                dismiss()
+                            } else if let error = respJson["error"].string {
+                                NKTipper.automaticStyle.present(text: error, symbol: "xmark.circle.fill")
+                            } else {
+                                NKTipper.automaticStyle.present(text: "未知错误", symbol: "xmark.circle.fill")
                             }
                             isLoggingIn = false
                         }
@@ -163,8 +162,11 @@ struct AccountView: View {
                         if !isLoggingIn {
                             Text("登录")
                         } else {
-                            ProgressView()
-                                .centerAligned()
+                            HStack {
+                                Spacer()
+                                ProgressView()
+                                Spacer()
+                            }
                         }
                     })
                     .disabled(usernameInput.isEmpty || passwordInput.isEmpty || isLoggingIn)
@@ -193,17 +195,23 @@ struct AccountView: View {
                 Section {
                     Button(action: {
                         isRegistering = true
-                        requestJSON("https://api.asmr.one/api/auth/reg", method: .post, parameters: ["name": usernameInput, "password": passwordInput, "recommenderUuid": UUID().uuidString], encoding: JSONEncoding.default) { respJson, isSuccess in
-                            if isSuccess {
-                                if let token = respJson["token"].string, let username = respJson["user"]["name"].string {
-                                    accountToken = token
-                                    cachedUserName = username
-                                    dismiss()
-                                } else if let error = respJson["error"].string {
-                                    NKTipper.automaticStyle.present(text: error, symbol: "xmark.circle.fill")
-                                } else {
-                                    NKTipper.automaticStyle.present(text: "未知错误", symbol: "xmark.circle.fill")
-                                }
+                        Networking.requestJSON(
+                            "https://api.asmr.one/api/auth/reg",
+                            method: .post,
+                            parameters: [
+                                "name": usernameInput,
+                                "password": passwordInput,
+                                "recommenderUuid": UUID().uuidString
+                            ]
+                        ) { respJson, isSuccess in
+                            if isSuccess, let token = respJson["token"].string, let username = respJson["user"]["name"].string {
+                                accountToken = token
+                                cachedUserName = username
+                                dismiss()
+                            } else if let error = respJson["error"].string {
+                                NKTipper.automaticStyle.present(text: error, symbol: "xmark.circle.fill")
+                            } else {
+                                NKTipper.automaticStyle.present(text: "未知错误", symbol: "xmark.circle.fill")
                             }
                             isRegistering = false
                         }
@@ -211,8 +219,11 @@ struct AccountView: View {
                         if !isRegistering {
                             Text("注册")
                         } else {
-                            ProgressView()
-                                .centerAligned()
+                            HStack {
+                                Spacer()
+                                ProgressView()
+                                Spacer()
+                            }
                         }
                     })
                     .disabled(usernameInput.isEmpty || passwordInput.isEmpty || passwordInput != confirmPasswordInput || isRegistering)

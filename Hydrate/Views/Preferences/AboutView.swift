@@ -6,7 +6,6 @@
 //
 
 import SwiftUI
-import DarockUI
 
 struct AboutView: View {
     var body: some View {
@@ -46,7 +45,6 @@ struct AboutView: View {
                     .padding(.horizontal, -15)
             }
             Section {
-                SinglePackageBlock(name: "Alamofire", license: "MIT license")
                 SinglePackageBlock(name: "SDWebImage", license: "MIT license")
                 SinglePackageBlock(name: "SDWebImageSwiftUI", license: "MIT license")
                 SinglePackageBlock(name: "swiftui-introspect", license: "MIT license")

@@ -7,7 +7,6 @@
 
 import OSLog
 import Speech
-import Alamofire
 import Foundation
 import AVFoundation
 import AudioToolbox
@@ -179,42 +178,20 @@ final class LyricsTranscriber {
             analyzerFormat: format
         )
         
-        let dataStream = AsyncStream.makeStream(of: Data.self)
-        defer { dataStream.continuation.finish() }
-        var magicContinuation: CheckedContinuation<Data, any Error>?
-        
-        let streamRequest = AF.streamRequest(
+        var chunks = Networking.streamRequest(
             url,
             headers: globalRequestHeaders
-        ).responseStream { stream in
-            switch stream.event {
-            case .stream(let data):
-                if let continuation = magicContinuation {
-                    magicContinuation = nil
-                    continuation.resume(returning: data.get())
-                }
-                dataStream.continuation.yield(with: data)
-            case .complete(let completion):
-                if let continuation = magicContinuation {
-                    magicContinuation = nil
-                    continuation.resume(
-                        throwing: completion.error ?? TranscriberError.unsupportedType
-                    )
-                }
-                dataStream.continuation.finish()
+        ).makeAsyncIterator()
+        var firstData = Data()
+        while firstData.count < 4 {
+            guard let chunk = try await chunks.next() else {
+                try Task.checkCancellation()
+                throw TranscriberError.unsupportedType
             }
-        }
-        defer { streamRequest.cancel() }
-        
-        let _firstData: Data = try await withTaskCancellationHandler {
-            try await withCheckedThrowingContinuation { continuation in
-                magicContinuation = continuation
-            }
-        } onCancel: {
-            streamRequest.cancel()
+            firstData.append(chunk)
         }
         let fileTypeHint = try { () -> AudioFileTypeID in
-            let magic = Array(_firstData.prefix(4))
+            let magic = Array(firstData.prefix(4))
             switch magic {
             case let x where x.starts(with: [0x49, 0x44, 0x33])
                 || x.starts(with: [0xFF, 0xFB])
@@ -322,11 +299,7 @@ final class LyricsTranscriber {
             guard let fileStream = procedureDataPtr.pointee.audioFileStream
             else { return }
             
-            for await data in dataStream.stream {
-                if _slowPath(Task.isCancelled) {
-                    return
-                }
-                
+            func parse(_ data: Data) {
                 data.withUnsafeBytes { ptr in
                     if let baseAddr = ptr.baseAddress {
                         let result = procedureDataPtr.pointee.fileStreamLock
@@ -347,8 +320,14 @@ final class LyricsTranscriber {
                     }
                 }
             }
+            
+            parse(firstData)
+            while let chunk = try await chunks.next() {
+                try Task.checkCancellation()
+                parse(chunk)
+            }
+            try Task.checkCancellation()
         }
-        defer { parsingStreamDataTask.cancel() }
         
         let analyzer = SpeechAnalyzer(modules: [transcriber])
         do {
@@ -366,7 +345,7 @@ final class LyricsTranscriber {
                 }
                 try await finishingTask.value
             } onCancel: {
-                streamRequest.cancel()
+                parsingStreamDataTask.cancel()
                 Task {
                     await analyzer.cancelAndFinishNow()
                 }
@@ -374,11 +353,11 @@ final class LyricsTranscriber {
         } catch {
             await analyzer.cancelAndFinishNow()
             parsingStreamDataTask.cancel()
-            await parsingStreamDataTask.value
+            _ = await parsingStreamDataTask.result
             throw error
         }
         await analyzer.cancelAndFinishNow()
-        await parsingStreamDataTask.value
+        try await parsingStreamDataTask.value
     }
     
     private func ensureTranscriber() throws(TranscriberError) {

@@ -6,8 +6,6 @@
 //
 
 import SwiftUI
-import DarockUI
-import DarockFoundation
 import SDWebImageSwiftUI
 
 struct LibraryView: View {
@@ -80,9 +78,12 @@ struct LibraryView: View {
     
     private func refresh() {
         favoriteWorks = LibraryCache.shared.favoriteWorks
-        requestJSON("https://api.asmr.one/api/review?order=updated_at&sort=desc&page=1", headers: globalRequestHeaders) { respJson, isSuccess in
+        Networking.requestJSON("https://api.asmr.one/api/review?order=updated_at&sort=desc&page=1", headers: globalRequestHeaders) { respJson, isSuccess in
             if isSuccess {
-                favoriteWorks = getJsonData([Work].self, from: respJson["works"].rawString()!) ?? []
+                favoriteWorks = (try? JSONDecoder().decode(
+                    [Work].self,
+                    from: try! respJson["works"].rawData()
+                )) ?? []
                 LibraryCache.shared.updateFavorites(favoriteWorks)
             }
         }
@@ -105,8 +106,11 @@ struct LibraryView: View {
                         }
                     }
                 if isLoadingMore {
-                    ProgressView()
-                        .centerAligned()
+                    HStack {
+                        Spacer()
+                        ProgressView()
+                        Spacer()
+                    }
                 }
                 Spacer()
                     .frame(height: 50)
@@ -126,21 +130,27 @@ struct LibraryView: View {
         func refresh() {
             currentPage = 1
             totalPage = 0
-            requestJSON("https://api.asmr.one/api/review?order=updated_at&sort=desc&page=1", headers: globalRequestHeaders) { respJson, isSuccess in
+            Networking.requestJSON("https://api.asmr.one/api/review?order=updated_at&sort=desc&page=1", headers: globalRequestHeaders) { respJson, isSuccess in
                 if isSuccess {
-                    favoriteWorks = getJsonData([Work].self, from: respJson["works"].rawString()!) ?? []
+                    favoriteWorks = (try? JSONDecoder().decode(
+                        [Work].self,
+                        from: try! respJson["works"].rawData()
+                    )) ?? []
                     totalPage = (respJson["pagination"]["totalCount"].int ?? 1) / (respJson["pagination"]["pageSize"].int ?? 1) + 1
-                    currentPage++
+                    currentPage += 1
                 }
             }
         }
         func loadMore() {
             isLoadingMore = true
-            requestJSON("https://api.asmr.one/api/review?order=updated_at&sort=desc&page=\(currentPage)") { respJson, isSuccess in
+            Networking.requestJSON("https://api.asmr.one/api/review?order=updated_at&sort=desc&page=\(currentPage)") { respJson, isSuccess in
                 if isSuccess {
-                    favoriteWorks += getJsonData([Work].self, from: respJson["works"].rawString()!) ?? []
+                    favoriteWorks += (try? JSONDecoder().decode(
+                        [Work].self,
+                        from: try! respJson["works"].rawData()
+                    )) ?? []
                     totalPage = (respJson["pagination"]["totalCount"].int ?? 1) / (respJson["pagination"]["pageSize"].int ?? 1) + 1
-                    currentPage++
+                    currentPage += 1
                 }
                 isLoadingMore = false
             }

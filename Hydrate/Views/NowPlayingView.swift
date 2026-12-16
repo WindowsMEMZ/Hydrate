@@ -9,11 +9,8 @@ import AVKit
 import Combine
 import SwiftUI
 import LyricsUI
-import DarockUI
-import Alamofire
 import MediaPlayer
 import AVFoundation
-import DarockFoundation
 
 struct NowPlayingView: View {
     let transition: PlayerSheetTransition
@@ -156,11 +153,14 @@ private struct _NowPlayingHeaderView: View {
         let inset = expanded && !isPlaying ? side * 0.135 : 0
         let playbackZoom = Animation.spring(response: 0.53, dampingFraction: isPlaying ? 0.61 : 0.87)
         VStack(spacing: 8) {
-            Capsule()
-                .fill(Color(UIColor.tertiaryLabel))
-                .frame(width: 60, height: 4)
-                .centerAligned()
-                .allowsHitTesting(false)
+            HStack {
+                Spacer()
+                Capsule()
+                    .fill(Color(UIColor.tertiaryLabel))
+                    .frame(width: 60, height: 4)
+                Spacer()
+            }
+            .allowsHitTesting(false)
             if let nowPlayingWork = audioPlayer.media?.sourceWork {
                 ZStack(alignment: .topLeading) {
                     PlayerCover(
@@ -223,9 +223,23 @@ private struct _NowPlayingHeaderView: View {
             if !accountToken.isEmpty {
                 StarButton(isStarred: $audioPlayer.isStarred) {
                     if !audioPlayer.isStarred {
-                        requestJSON("https://api.asmr.one/api/review", method: .put, parameters: ["work_id": nowPlayingWork.id, "rating": 5, "review_text": nil, "progress": nil], encoding: JSONEncoding.default, headers: globalRequestHeaders) { _, _ in }
+                        Networking.requestJSON(
+                            "https://api.asmr.one/api/review",
+                            method: .put,
+                            parameters: [
+                                "work_id": nowPlayingWork.id,
+                                "rating": 5,
+                                "review_text": nil,
+                                "progress": nil
+                            ],
+                            headers: globalRequestHeaders
+                        ) { _, _ in }
                     } else {
-                        requestJSON("https://api.asmr.one/api/review?work_id=\(nowPlayingWork.id)", method: .delete, headers: globalRequestHeaders) { _, _ in }
+                        Networking.requestJSON(
+                            "https://api.asmr.one/api/review?work_id=\(nowPlayingWork.id)",
+                            method: .delete,
+                            headers: globalRequestHeaders
+                        ) { _, _ in }
                     }
                     audioPlayer.isStarred.toggle()
                 }
@@ -654,7 +668,7 @@ private struct _NowPlayingContentView: View {
                 Spacer(minLength: 5)
             }
             .padding(.vertical, verticalPadding)
-            .opacity(isVisible ? 1.0 : kViewMinimumRenderableOpacity)
+            .opacity(isVisible ? 1.0 : 0.0100000002421438702673861521)
             .onAppear {
                 withAnimation(.easeInOut(duration: 2.0).repeatForever()) {
                     if scale > 1.0 {
@@ -904,7 +918,7 @@ struct ControlButtonStyle: ButtonStyle {
             Circle()
                 .fill(Color.gray)
                 .scaleEffect(configuration.isPressed ? 0.9 : 1)
-                .opacity(configuration.isPressed ? 0.4 : kViewMinimumRenderableOpacity)
+                .opacity(configuration.isPressed ? 0.4 : 0.0100000002421438702673861521)
             configuration.label
                 .scaleEffect(configuration.isPressed ? 0.9 : 1)
         }

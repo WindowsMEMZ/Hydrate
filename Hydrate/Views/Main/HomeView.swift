@@ -6,9 +6,6 @@
 //
 
 import SwiftUI
-import DarockUI
-import Alamofire
-import DarockFoundation
 import SDWebImageSwiftUI
 
 struct HomeView: View {
@@ -46,9 +43,12 @@ struct HomeView: View {
                             }
                         }
                     if isLoadingMore {
-                        ProgressView()
-                            .controlSize(.large)
-                            .centerAligned()
+                        HStack {
+                            Spacer()
+                            ProgressView()
+                                .controlSize(.large)
+                            Spacer()
+                        }
                     }
                 }
             }
@@ -65,34 +65,67 @@ struct HomeView: View {
     
     func refresh() {
         if !accountToken.isEmpty {
-            requestJSON("https://api.asmr.one/api/recommender/recommend-for-user", method: .post, parameters: ["keyword": " ", "page": 1, "subtitle": 0, "localSubtitledWorks": [], "withPlaylistStatus": []], encoding: JSONEncoding.default, headers: globalRequestHeaders) { respJson, isSuccess in
+            Networking.requestJSON(
+                "https://api.asmr.one/api/recommender/recommend-for-user",
+                method: .post,
+                parameters: [
+                    "keyword": " ",
+                    "page": 1,
+                    "subtitle": 0,
+                    "localSubtitledWorks": [Int](),
+                    "withPlaylistStatus": [Int]()
+                ],
+                headers: globalRequestHeaders
+            ) { respJson, isSuccess in
                 if isSuccess {
-                    userSuggestionWorks = getJsonData([Work].self, from: respJson["works"].rawString()!) ?? []
+                    userSuggestionWorks = (try? JSONDecoder().decode(
+                        [Work].self,
+                        from: try! respJson["works"].rawData()
+                    )) ?? []
                 }
             }
         }
-        requestJSON("https://api.asmr.one/api/recommender/popular", method: .post, parameters: ["keyword": " ", "page": 1, "subtitle": 0, "localSubtitledWorks": [], "withPlaylistStatus": []], encoding: JSONEncoding.default) { respJson, isSuccess in
+        Networking.requestJSON(
+            "https://api.asmr.one/api/recommender/popular",
+            method: .post,
+            parameters: [
+                "keyword": " ",
+                "page": 1,
+                "subtitle": 0,
+                "localSubtitledWorks": [Int](),
+                "withPlaylistStatus": [Int]()
+            ]
+        ) { respJson, isSuccess in
             if isSuccess {
-                popularWorks = getJsonData([Work].self, from: respJson["works"].rawString()!) ?? []
+                popularWorks = (try? JSONDecoder().decode(
+                    [Work].self,
+                    from: try! respJson["works"].rawData()
+                )) ?? []
             }
         }
         currentPage = 1
         totalPage = 0
-        requestJSON("https://api.asmr.one/api/works?order=create_date&sort=desc&page=1&subtitle=0") { respJson, isSuccess in
+        Networking.requestJSON("https://api.asmr.one/api/works?order=create_date&sort=desc&page=1&subtitle=0") { respJson, isSuccess in
             if isSuccess {
-                allWorks = getJsonData([Work].self, from: respJson["works"].rawString()!) ?? []
+                allWorks = (try? JSONDecoder().decode(
+                    [Work].self,
+                    from: try! respJson["works"].rawData()
+                )) ?? []
                 totalPage = (respJson["pagination"]["totalCount"].int ?? 1) / (respJson["pagination"]["pageSize"].int ?? 1) + 1
-                currentPage++
+                currentPage += 1
             }
         }
     }
     func loadMore() {
         isLoadingMore = true
-        requestJSON("https://api.asmr.one/api/works?order=create_date&sort=desc&page=\(currentPage)&subtitle=0") { respJson, isSuccess in
+        Networking.requestJSON("https://api.asmr.one/api/works?order=create_date&sort=desc&page=\(currentPage)&subtitle=0") { respJson, isSuccess in
             if isSuccess {
-                allWorks += getJsonData([Work].self, from: respJson["works"].rawString()!) ?? []
+                allWorks += (try? JSONDecoder().decode(
+                    [Work].self,
+                    from: try! respJson["works"].rawData()
+                )) ?? []
                 totalPage = (respJson["pagination"]["totalCount"].int ?? 1) / (respJson["pagination"]["pageSize"].int ?? 1) + 1
-                currentPage++
+                currentPage += 1
             }
             isLoadingMore = false
         }

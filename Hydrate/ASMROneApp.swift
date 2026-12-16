@@ -9,7 +9,6 @@ import TipKit
 import Combine
 import SwiftUI
 import AVFoundation
-import DarockFoundation
 
 @main
 struct HydrateApp: App {

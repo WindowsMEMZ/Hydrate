@@ -1,40 +1,13 @@
 {
-  "originHash" : "00fd22bee8767dd94098ac4099bf4d03d7e0b914d1ead04c5e56c17afac95695",
+  "originHash" : "20a35340911de1d198fc780d6ee8ccbe8e6da40b48ffdb4a4f539ab710719fa5",
   "pins" : [
-    {
-      "identity" : "alamofire",
-      "kind" : "remoteSourceControl",
-      "location" : "https://github.com/Alamofire/Alamofire",
-      "state" : {
-        "revision" : "513364f870f6bfc468f9d2ff0a95caccc10044c5",
-        "version" : "5.10.2"
-      }
-    },
-    {
-      "identity" : "darockfoundation",
-      "kind" : "remoteSourceControl",
-      "location" : "https://github.com/Darock-Studio/DarockFoundation",
-      "state" : {
-        "branch" : "main",
-        "revision" : "217f002106f97eebac53765f24911ae1d9861ce7"
-      }
-    },
-    {
-      "identity" : "darockui",
-      "kind" : "remoteSourceControl",
-      "location" : "https://github.com/Darock-Studio/DarockUI",
-      "state" : {
-        "branch" : "main",
-        "revision" : "a7f4dc5ce3e7bd47f83e867b35b48e64144249cc"
-      }
-    },
     {
       "identity" : "notifkit",
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/Darock-Studio/NotifKit",
       "state" : {
-        "branch" : "main",
-        "revision" : "16495ac1a4ea487f4ca0b91c618741d3632169fa"
+        "revision" : "b476fea087b0d565c5815d665d676e81216af1fb",
+        "version" : "1.0.3"
       }
     },
     {

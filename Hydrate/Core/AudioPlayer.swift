@@ -14,7 +14,6 @@ import Foundation
 import NowPlaying
 import AVFoundation
 import GroupActivities
-import DarockFoundation
 
 @Observable
 final class AudioPlayer: MediaSessionRepresentable {

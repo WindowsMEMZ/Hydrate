@@ -7,10 +7,7 @@
 
 import TipKit
 import SwiftUI
-import DarockUI
 import NotifKit
-import Alamofire
-import DarockFoundation
 import SDWebImageSwiftUI
 @_spi(Advanced) import SwiftUIIntrospect
 
@@ -333,32 +330,55 @@ struct WorkDetailView: View {
                 work = downloadedBundle.work
                 tracks = downloadedBundle.allTracks
             } else {
-                requestString("https://api.asmr.one/api/tracks/\(id)?v=1", headers: globalRequestHeaders) { respStr, isSuccess in
+                Networking.requestData(
+                    "https://api.asmr.one/api/tracks/\(id)?v=1",
+                    headers: globalRequestHeaders
+                ) { respData, isSuccess in
                     if isSuccess {
-                        tracks = getJsonData([TrackStructure].self, from: respStr) ?? nil
+                        tracks = (try? JSONDecoder().decode(
+                            [TrackStructure].self,
+                            from: respData
+                        )) ?? nil
                     }
                 }
                 
-                let result = await requestString("https://api.asmr.one/api/work/\(id)", headers: globalRequestHeaders)
-                if case let .success(respStr) = result {
-                    work = getJsonData(Work.self, from: respStr) ?? nil
+                if let data = try? await Networking.requestData(
+                    "https://api.asmr.one/api/work/\(id)",
+                    headers: globalRequestHeaders
+                ) {
+                    work = (try? JSONDecoder().decode(Work.self, from: data)) ?? nil
                 }
             }
             if let work {
                 Task {
                     moreWorksByAuthor.removeAll()
                     for va in work.vas {
-                        let result = await requestJSON("https://api.asmr.one/api/search/$va:\(va.name.urlEncoded())$?order=create_date&sort=desc&page=1&subtitle=0&includeTranslationWorks=true")
+                        let result = await Networking.requestJSON("https://api.asmr.one/api/search/$va:\(va.name.urlEncoded())$?order=create_date&sort=desc&page=1&subtitle=0&includeTranslationWorks=true")
                         if case let .success(respJson) = result,
-                           let works = getJsonData([Work].self, from: respJson["works"].rawString()!),
-                           !works.isEmpty {
+                           let works = try? JSONDecoder().decode(
+                            [Work].self,
+                            from: try! respJson["works"].rawData()
+                           ), !works.isEmpty {
                             moreWorksByAuthor.append((va.name, works))
                         }
                     }
                 }
-                requestJSON("https://api.asmr.one/api/recommender/item-neighbors", method: .post, parameters: ["keyword": "", "itemId": String(work.id), "localSubtitledWorks": [], "withPlaylistStatus": []], encoding: JSONEncoding.default, headers: globalRequestHeaders) { respJson, isSuccess in
+                Networking.requestJSON(
+                    "https://api.asmr.one/api/recommender/item-neighbors",
+                    method: .post,
+                    parameters: [
+                        "keyword": "",
+                        "itemId": String(work.id),
+                        "localSubtitledWorks": [Int](),
+                        "withPlaylistStatus": [Int]()
+                    ],
+                    headers: globalRequestHeaders
+                ) { respJson, isSuccess in
                     if isSuccess {
-                        relatedWorks = getJsonData([Work].self, from: respJson["works"].rawString()!) ?? []
+                        relatedWorks = (try? JSONDecoder().decode(
+                            [Work].self,
+                            from: try! respJson["works"].rawData()
+                        )) ?? []
                     }
                 }
                 
