@@ -212,7 +212,7 @@ private struct _NowPlayingHeaderView: View {
                         })
                     }
                 } label: {
-                    Text(nowPlayingWork.vas.map { $0.name }.joined(separator: "/"))
+                    Text(nowPlayingWork.artistNames)
                         .font(.system(size: expanded ? 18 : 14))
                         .foregroundStyle(.white)
                         .opacity(0.6)
@@ -222,25 +222,7 @@ private struct _NowPlayingHeaderView: View {
             .marqueeGroup()
             if !accountToken.isEmpty {
                 StarButton(isStarred: $audioPlayer.isStarred) {
-                    if !audioPlayer.isStarred {
-                        Networking.requestJSON(
-                            "https://api.asmr.one/api/review",
-                            method: .put,
-                            parameters: [
-                                "work_id": nowPlayingWork.id,
-                                "rating": 5,
-                                "review_text": nil,
-                                "progress": nil
-                            ],
-                            headers: globalRequestHeaders
-                        ) { _, _ in }
-                    } else {
-                        Networking.requestJSON(
-                            "https://api.asmr.one/api/review?work_id=\(nowPlayingWork.id)",
-                            method: .delete,
-                            headers: globalRequestHeaders
-                        ) { _, _ in }
-                    }
+                    Networking.setFavorite(!audioPlayer.isStarred, for: nowPlayingWork.id)
                     audioPlayer.isStarred.toggle()
                 }
             }

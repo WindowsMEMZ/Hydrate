@@ -6,7 +6,6 @@
 //
 
 import SwiftUI
-import SDWebImageSwiftUI
 
 struct RecentsView: View {
     @State var recentWorks = [Work]()

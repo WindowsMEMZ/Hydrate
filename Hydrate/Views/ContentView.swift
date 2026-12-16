@@ -7,7 +7,6 @@
 
 import SwiftUI
 import AVFoundation
-@_spi(Advanced) import SwiftUIIntrospect
 
 struct ContentView: View {
     @FocusState var isSearchKeyboardFocused: Bool

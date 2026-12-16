@@ -6,7 +6,6 @@
 //
 
 import SwiftUI
-import SDWebImageSwiftUI
 
 struct NowPlayingQueueView: View {
     @State private var audioPlayer = AudioPlayer.shared
@@ -86,19 +85,15 @@ struct NowPlayingQueueView: View {
     
     private func trackRow(_ track: TrackStructure, work: Work) -> some View {
         HStack(spacing: 14) {
-            WebImage(url: URL(string: work.mainCoverUrl)) { image in
-                image.resizable()
-            } placeholder: {
-                Rectangle().fill(.white.opacity(0.15))
-            }
-            .scaledToFill()
-            .frame(width: 44, height: 44)
-            .clipShape(.rect(cornerRadius: 6))
+            RemoteImage(url: URL(string: work.mainCoverUrl), placeholder: .white.opacity(0.15))
+                .scaledToFill()
+                .frame(width: 44, height: 44)
+                .clipShape(.rect(cornerRadius: 6))
             VStack(alignment: .leading, spacing: 4) {
                 Text((track.title as NSString).deletingPathExtension)
                     .font(.body)
                     .lineLimit(2)
-                Text(work.vas.map(\.name).joined(separator: "/"))
+                Text(work.artistNames)
                     .font(.subheadline)
                     .foregroundStyle(.white.opacity(0.6))
                     .lineLimit(1)

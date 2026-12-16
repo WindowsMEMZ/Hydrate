@@ -7,9 +7,6 @@
 
 import TipKit
 import SwiftUI
-import NotifKit
-import SDWebImageSwiftUI
-@_spi(Advanced) import SwiftUIIntrospect
 
 struct WorkDetailView: View {
     var id: Int
@@ -30,14 +27,7 @@ struct WorkDetailView: View {
         ScrollView {
             if let work {
                 VStack {
-                    WebImage(url: URL(string: work.mainCoverUrl)) { image in
-                        image.resizable()
-                    } placeholder: {
-                        Rectangle()
-                            .fill(Color.gray)
-                            .redacted(reason: .placeholder)
-                    }
-                    .onSuccess { image, _, _ in
+                    RemoteImage(url: URL(string: work.mainCoverUrl)) { image in
                         guard mainColor == nil else { return }
                         updateMainColor(from: image)
                     }
@@ -67,7 +57,7 @@ struct WorkDetailView: View {
                                     .font(.system(size: 16))
                             })
                         } else if work.vas.count > 1 {
-                            Menu(work.vas.map { $0.name }.joined(separator: "/")) {
+                            Menu(work.artistNames) {
                                 ForEach(work.vas, id: \.self) { va in
                                     Button(action: {
                                         performSearchSubject.send("$va:\(va.name)$")
@@ -269,40 +259,15 @@ struct WorkDetailView: View {
         }
     }
     
-    private func updateMainColor(from image: PlatformImage) {
-        if let colors = ColorThief.getPalette(from: image, colorCount: 16),
-           !colors.isEmpty {
-            func compare(_ lhs: MMCQ.Color, rhs: MMCQ.Color) -> Bool {
-                var brightness1: CGFloat = 0
-                var brightness2: CGFloat = 0
-                lhs.makePlatformNativeColor().getHue(
-                    nil,
-                    saturation: nil,
-                    brightness: &brightness1,
-                    alpha: nil
-                )
-                rhs.makePlatformNativeColor().getHue(
-                    nil,
-                    saturation: nil,
-                    brightness: &brightness2,
-                    alpha: nil
-                )
-                return brightness1 < brightness2
-            }
-            
-            let lightColor = colors.max {
-                compare($0, rhs: $1)
-            }!.makePlatformNativeColor()
-            let darkColor = colors.min {
-                compare($0, rhs: $1)
-            }!.makePlatformNativeColor()
-            DispatchQueue.main.async {
-                mainColor = (
-                    Color(uiColor: lightColor),
-                    Color(uiColor: darkColor)
-                )
-            }
+    private func updateMainColor(from image: UIImage) {
+        guard let colors = ColorThief.getPalette(from: image, colorCount: 16) else { return }
+        func brightness(_ color: MMCQ.Color) -> UInt8 {
+            max(color.r, color.g, color.b)
         }
+        
+        guard let light = colors.max(by: { brightness($0) < brightness($1) }),
+              let dark = colors.min(by: { brightness($0) < brightness($1) }) else { return }
+        mainColor = (Color(uiColor: light.makeUIColor()), Color(uiColor: dark.makeUIColor()))
     }
     
     private func trackDownloadProgressUpdate() {
@@ -353,17 +318,13 @@ struct WorkDetailView: View {
                 Task {
                     moreWorksByAuthor.removeAll()
                     for va in work.vas {
-                        let result = await Networking.requestJSON("https://api.asmr.one/api/search/$va:\(va.name.urlEncoded())$?order=create_date&sort=desc&page=1&subtitle=0&includeTranslationWorks=true")
-                        if case let .success(respJson) = result,
-                           let works = try? JSONDecoder().decode(
-                            [Work].self,
-                            from: try! respJson["works"].rawData()
-                           ), !works.isEmpty {
-                            moreWorksByAuthor.append((va.name, works))
+                        let url = "https://api.asmr.one/api/search/$va:\(va.name.urlEncoded())$?order=create_date&sort=desc&page=1&subtitle=0&includeTranslationWorks=true"
+                        if let page = try? await Networking.requestWorks(url), !page.works.isEmpty {
+                            moreWorksByAuthor.append((va.name, page.works))
                         }
                     }
                 }
-                Networking.requestJSON(
+                Networking.requestWorks(
                     "https://api.asmr.one/api/recommender/item-neighbors",
                     method: .post,
                     parameters: [
@@ -373,12 +334,9 @@ struct WorkDetailView: View {
                         "withPlaylistStatus": [Int]()
                     ],
                     headers: globalRequestHeaders
-                ) { respJson, isSuccess in
-                    if isSuccess {
-                        relatedWorks = (try? JSONDecoder().decode(
-                            [Work].self,
-                            from: try! respJson["works"].rawData()
-                        )) ?? []
+                ) { page in
+                    if let page {
+                        relatedWorks = page.works
                     }
                 }
                 

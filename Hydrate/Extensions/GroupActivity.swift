@@ -49,8 +49,7 @@ struct _TransferableAsyncImage: Transferable {
     @diagnose(DeprecatedDeclaration, as: ignored)
     static var transferRepresentation: some TransferRepresentation {
         ProxyRepresentation { image in
-            let data = try await URLSession.shared.data(from: image.url).0
-            return Image(uiImage: .init(data: data)!)
+            Image(uiImage: try await ArtworkLoader.image(for: image.url))
         }
     }
     

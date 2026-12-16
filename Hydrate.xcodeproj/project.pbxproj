@@ -18,13 +18,11 @@
 		8C0E54BF2DC46B2400FE6B5B /* DownloadManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8C0E54BE2DC46B1D00FE6B5B /* DownloadManager.swift */; };
 		8C0E54FA2DC4E14800FE6B5B /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = 8C0E54F92DC4E14800FE6B5B /* Localizable.xcstrings */; };
 		8C0E55042DC4E19A00FE6B5B /* InfoPlist.strings in Resources */ = {isa = PBXBuildFile; fileRef = 8C0E55022DC4E19A00FE6B5B /* InfoPlist.strings */; };
-		8C0E550A2DC4EDCF00FE6B5B /* SDWebImageSwiftUI in Frameworks */ = {isa = PBXBuildFile; productRef = 8C0E55092DC4EDCF00FE6B5B /* SDWebImageSwiftUI */; };
 		8C139BE830D32FEE004C5CAD /* Networking.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8C139BE730D32FEB004C5CAD /* Networking.swift */; };
-		8C139BEB30D335C5004C5CAD /* SwiftyJSON in Frameworks */ = {isa = PBXBuildFile; productRef = 8C139BEA30D335C5004C5CAD /* SwiftyJSON */; };
+		AC1217260000000000000202 /* Toast.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC1217260000000000000201 /* Toast.swift */; };
+		AC1217260000000000000102 /* RemoteImage.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC1217260000000000000101 /* RemoteImage.swift */; };
 		8C39621F2DC2225600372D10 /* ASMROneApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8C39621B2DC2225600372D10 /* ASMROneApp.swift */; };
 		8C3962222DC2225600372D10 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 8C39621C2DC2225600372D10 /* Assets.xcassets */; };
-		8C39622B2DC2246C00372D10 /* NotifKit in Frameworks */ = {isa = PBXBuildFile; productRef = 8C39622A2DC2246C00372D10 /* NotifKit */; };
-		8C43EA702FE9270A00065C74 /* AppIcon.icon in Resources */ = {isa = PBXBuildFile; fileRef = 8C43EA6F2FE9270A00065C74 /* AppIcon.icon */; };
 		8C43EAB02FE96B3100065C74 /* ViewExtensions.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8C43EAAF2FE96B2D00065C74 /* ViewExtensions.swift */; };
 		8C43EAD92FE970C900065C74 /* AboutView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8C43EACC2FE970C900065C74 /* AboutView.swift */; };
 		8C43EADA2FE970C900065C74 /* AccountView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8C43EACD2FE970C900065C74 /* AccountView.swift */; };
@@ -45,7 +43,6 @@
 		8CC1FF582FE438AF00028371 /* StableHasher.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8CC1FF572FE438AF00028371 /* StableHasher.swift */; };
 		8CC1FF5A2FE46D5200028371 /* Tips.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8CC1FF592FE46D5000028371 /* Tips.swift */; };
 		8CD0E1932DC2272800997186 /* Models.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8CD0E1922DC2272600997186 /* Models.swift */; };
-		8CD0E19B2DC23B7000997186 /* SwiftUIIntrospect in Frameworks */ = {isa = PBXBuildFile; productRef = 8CD0E19A2DC23B7000997186 /* SwiftUIIntrospect */; };
 		8CD0E1A02DC245FF00997186 /* AVPlayer+PeriodicTimePublisher.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8CD0E19F2DC245FF00997186 /* AVPlayer+PeriodicTimePublisher.swift */; };
 		8CD0E1A22DC24ADF00997186 /* ClosedRange+.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8CD0E1A12DC24ADA00997186 /* ClosedRange+.swift */; };
 		8CD0E1A72DC24F6000997186 /* LyricParsers.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8CD0E1A62DC24F5B00997186 /* LyricParsers.swift */; };
@@ -65,7 +62,6 @@
 		AC0300000000000000000002 /* PlayerSheetTransition.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC0300000000000000000001 /* PlayerSheetTransition.swift */; };
 		AC0400000000000000000002 /* PlaybackAudioTap.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC0400000000000000000001 /* PlaybackAudioTap.swift */; };
 		AC0400000000000000000004 /* BackdropMesh.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC0400000000000000000003 /* BackdropMesh.swift */; };
-		ACBCBD02AFC86DBCE7771520 /* LyricsUI.framework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = 94100294BE0DB4408A89E94D /* LyricsUI.framework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -77,20 +73,6 @@
 			remoteInfo = LyricsUI;
 		};
 /* End PBXContainerItemProxy section */
-
-/* Begin PBXCopyFilesBuildPhase section */
-		10CCD9A141230704E38D3230 /* Embed Frameworks */ = {
-			isa = PBXCopyFilesBuildPhase;
-			buildActionMask = 2147483647;
-			dstPath = "";
-			dstSubfolderSpec = 10;
-			files = (
-				ACBCBD02AFC86DBCE7771520 /* LyricsUI.framework in Embed Frameworks */,
-			);
-			name = "Embed Frameworks";
-			runOnlyForDeploymentPostprocessing = 0;
-		};
-/* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
 		3A096257888227351ACD6D9D /* LyricsView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LyricsView.swift; sourceTree = "<group>"; };
@@ -104,10 +86,11 @@
 		8C0E54F92DC4E14800FE6B5B /* Localizable.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = Localizable.xcstrings; sourceTree = "<group>"; };
 		8C0E55032DC4E19A00FE6B5B /* zh-Hans */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "zh-Hans"; path = en.lproj/InfoPlist.strings; sourceTree = "<group>"; };
 		8C139BE730D32FEB004C5CAD /* Networking.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Networking.swift; sourceTree = "<group>"; };
+		AC1217260000000000000201 /* Toast.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Toast.swift; sourceTree = "<group>"; };
+		AC1217260000000000000101 /* RemoteImage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RemoteImage.swift; sourceTree = "<group>"; };
 		8C3962082DC2220400372D10 /* Hydrate.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Hydrate.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		8C39621B2DC2225600372D10 /* ASMROneApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ASMROneApp.swift; sourceTree = "<group>"; };
 		8C39621C2DC2225600372D10 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
-		8C43EA6F2FE9270A00065C74 /* AppIcon.icon */ = {isa = PBXFileReference; lastKnownFileType = folder.iconcomposer.icon; name = AppIcon.icon; path = Artwork/AppIcon.icon; sourceTree = "<group>"; };
 		8C43EAAF2FE96B2D00065C74 /* ViewExtensions.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ViewExtensions.swift; sourceTree = "<group>"; };
 		8C43EACC2FE970C900065C74 /* AboutView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AboutView.swift; sourceTree = "<group>"; };
 		8C43EACD2FE970C900065C74 /* AccountView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AccountView.swift; sourceTree = "<group>"; };
@@ -166,10 +149,6 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				8C139BEB30D335C5004C5CAD /* SwiftyJSON in Frameworks */,
-				8C0E550A2DC4EDCF00FE6B5B /* SDWebImageSwiftUI in Frameworks */,
-				8C39622B2DC2246C00372D10 /* NotifKit in Frameworks */,
-				8CD0E19B2DC23B7000997186 /* SwiftUIIntrospect in Frameworks */,
 				6C7B780123E4A8B0BABD8A4B /* LyricsUI.framework in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -197,7 +176,6 @@
 			isa = PBXGroup;
 			children = (
 				8CD0E1DE2DC3DF5400997186 /* README.md */,
-				8C43EA6F2FE9270A00065C74 /* AppIcon.icon */,
 				8C0E54F82DC4E13700FE6B5B /* Localizations */,
 				8C39621E2DC2225600372D10 /* Hydrate */,
 				B695BA8BC1E6F66FF762CC74 /* LyricsUI */,
@@ -287,6 +265,8 @@
 				8C43EAE82FE976DA00065C74 /* ModelUI.swift */,
 				8CD0E1D62DC33EEA00997186 /* Combine.swift */,
 				8C139BE730D32FEB004C5CAD /* Networking.swift */,
+				AC1217260000000000000201 /* Toast.swift */,
+				AC1217260000000000000101 /* RemoteImage.swift */,
 				8CD0E1D02DC325F900997186 /* GlobalProperties.swift */,
 				8C4D05F92FD959000085611C /* AudioPlayer.swift */,
 				AC0100000000000000000001 /* PlaybackQueue.swift */,
@@ -367,7 +347,6 @@
 				8C3962042DC2220400372D10 /* Sources */,
 				8C3962052DC2220400372D10 /* Frameworks */,
 				8C3962062DC2220400372D10 /* Resources */,
-				10CCD9A141230704E38D3230 /* Embed Frameworks */,
 			);
 			buildRules = (
 			);
@@ -375,12 +354,6 @@
 				CD214027C080FD873F08661B /* PBXTargetDependency */,
 			);
 			name = Hydrate;
-			packageProductDependencies = (
-				8C39622A2DC2246C00372D10 /* NotifKit */,
-				8CD0E19A2DC23B7000997186 /* SwiftUIIntrospect */,
-				8C0E55092DC4EDCF00FE6B5B /* SDWebImageSwiftUI */,
-				8C139BEA30D335C5004C5CAD /* SwiftyJSON */,
-			);
 			productName = ASMROne;
 			productReference = 8C3962082DC2220400372D10 /* Hydrate.app */;
 			productType = "com.apple.product-type.application";
@@ -410,12 +383,6 @@
 			);
 			mainGroup = 8C3961FF2DC2220400372D10;
 			minimizedProjectReferenceProxies = 1;
-			packageReferences = (
-				8C3962292DC2246C00372D10 /* XCRemoteSwiftPackageReference "NotifKit" */,
-				8CD0E1992DC23B7000997186 /* XCRemoteSwiftPackageReference "SwiftUI-Introspect" */,
-				8C0E55072DC4ECA600FE6B5B /* XCRemoteSwiftPackageReference "SDWebImageSwiftUI" */,
-				8C139BE930D335C5004C5CAD /* XCRemoteSwiftPackageReference "SwiftyJSON" */,
-			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = 8C3962092DC2220400372D10 /* Products */;
 			projectDirPath = "";
@@ -433,7 +400,6 @@
 			buildActionMask = 2147483647;
 			files = (
 				8C0E54FA2DC4E14800FE6B5B /* Localizable.xcstrings in Resources */,
-				8C43EA702FE9270A00065C74 /* AppIcon.icon in Resources */,
 				8C0E55042DC4E19A00FE6B5B /* InfoPlist.strings in Resources */,
 				8C3962222DC2225600372D10 /* Assets.xcassets in Resources */,
 			);
@@ -461,6 +427,8 @@
 				AC0100000000000000000003 /* PlaybackQueue.swift in Sources */,
 				8CC1FF5A2FE46D5200028371 /* Tips.swift in Sources */,
 				8C139BE830D32FEE004C5CAD /* Networking.swift in Sources */,
+				AC1217260000000000000202 /* Toast.swift in Sources */,
+				AC1217260000000000000102 /* RemoteImage.swift in Sources */,
 				8CD0E1D32DC3286100997186 /* StarButton.swift in Sources */,
 				8CD0E1DD2DC3B07400997186 /* UIRepresentable.swift in Sources */,
 				8CC1FF582FE438AF00028371 /* StableHasher.swift in Sources */,
@@ -542,15 +510,13 @@
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				DEFINES_MODULE = YES;
-				DEPLOYMENT_POSTPROCESSING = YES;
-				DYLIB_INSTALL_NAME_BASE = "@rpath";
+				MACH_O_TYPE = staticlib;
 				GENERATE_INFOPLIST_FILE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 27.0;
 				MARKETING_VERSION = 1.0.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.memz233.LyricsUI;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SKIP_INSTALL = YES;
-				STRIP_STYLE = "non-global";
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
 				SUPPORTS_MACCATALYST = NO;
 				SWIFT_VERSION = 6.0;
@@ -690,6 +656,7 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				ASSETCATALOG_COMPILER_OPTIMIZATION = space;
 				CODE_SIGN_ENTITLEMENTS = Hydrate/Hydrate.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
@@ -727,6 +694,7 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				ASSETCATALOG_COMPILER_OPTIMIZATION = space;
 				CODE_SIGN_ENTITLEMENTS = Hydrate/Hydrate.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
@@ -748,6 +716,7 @@
 					"@executable_path/Frameworks",
 				);
 				MARKETING_VERSION = 1.0.0;
+				OTHER_LDFLAGS = "$(inherited) -Wl,-objc_stubs_small";
 				PRODUCT_BUNDLE_IDENTIFIER = com.memz233.ASMROne;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
@@ -765,7 +734,7 @@
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				DEFINES_MODULE = YES;
-				DYLIB_INSTALL_NAME_BASE = "@rpath";
+				MACH_O_TYPE = staticlib;
 				GENERATE_INFOPLIST_FILE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 27.0;
 				MARKETING_VERSION = 1.0.0;
@@ -810,64 +779,6 @@
 			defaultConfigurationName = Release;
 		};
 /* End XCConfigurationList section */
-
-/* Begin XCRemoteSwiftPackageReference section */
-		8C0E55072DC4ECA600FE6B5B /* XCRemoteSwiftPackageReference "SDWebImageSwiftUI" */ = {
-			isa = XCRemoteSwiftPackageReference;
-			repositoryURL = "https://github.com/SDWebImage/SDWebImageSwiftUI";
-			requirement = {
-				kind = upToNextMajorVersion;
-				minimumVersion = 3.1.3;
-			};
-		};
-		8C139BE930D335C5004C5CAD /* XCRemoteSwiftPackageReference "SwiftyJSON" */ = {
-			isa = XCRemoteSwiftPackageReference;
-			repositoryURL = "https://github.com/SwiftyJSON/SwiftyJSON";
-			requirement = {
-				kind = upToNextMajorVersion;
-				minimumVersion = 5.0.2;
-			};
-		};
-		8C3962292DC2246C00372D10 /* XCRemoteSwiftPackageReference "NotifKit" */ = {
-			isa = XCRemoteSwiftPackageReference;
-			repositoryURL = "https://github.com/Darock-Studio/NotifKit";
-			requirement = {
-				kind = upToNextMajorVersion;
-				minimumVersion = 1.0.3;
-			};
-		};
-		8CD0E1992DC23B7000997186 /* XCRemoteSwiftPackageReference "SwiftUI-Introspect" */ = {
-			isa = XCRemoteSwiftPackageReference;
-			repositoryURL = "https://github.com/siteline/SwiftUI-Introspect";
-			requirement = {
-				kind = upToNextMajorVersion;
-				minimumVersion = 26.0.1;
-			};
-		};
-/* End XCRemoteSwiftPackageReference section */
-
-/* Begin XCSwiftPackageProductDependency section */
-		8C0E55092DC4EDCF00FE6B5B /* SDWebImageSwiftUI */ = {
-			isa = XCSwiftPackageProductDependency;
-			package = 8C0E55072DC4ECA600FE6B5B /* XCRemoteSwiftPackageReference "SDWebImageSwiftUI" */;
-			productName = SDWebImageSwiftUI;
-		};
-		8C139BEA30D335C5004C5CAD /* SwiftyJSON */ = {
-			isa = XCSwiftPackageProductDependency;
-			package = 8C139BE930D335C5004C5CAD /* XCRemoteSwiftPackageReference "SwiftyJSON" */;
-			productName = SwiftyJSON;
-		};
-		8C39622A2DC2246C00372D10 /* NotifKit */ = {
-			isa = XCSwiftPackageProductDependency;
-			package = 8C3962292DC2246C00372D10 /* XCRemoteSwiftPackageReference "NotifKit" */;
-			productName = NotifKit;
-		};
-		8CD0E19A2DC23B7000997186 /* SwiftUIIntrospect */ = {
-			isa = XCSwiftPackageProductDependency;
-			package = 8CD0E1992DC23B7000997186 /* XCRemoteSwiftPackageReference "SwiftUI-Introspect" */;
-			productName = SwiftUIIntrospect;
-		};
-/* End XCSwiftPackageProductDependency section */
 	};
 	rootObject = 8C3962002DC2220400372D10 /* Project object */;
 }

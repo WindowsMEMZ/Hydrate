@@ -122,12 +122,13 @@ final class AudioPlayer: MediaSessionRepresentable {
         return MusicContent(
             id: String(media.sourceWork.id) + media.playFileName,
             songTitle: media.playFileName,
-            artistName: media.sourceWork.vas.map { $0.name }.joined(separator: "/"),
+            artistName: media.sourceWork.artistNames,
             albumName: media.sourceWork.title,
             type: .audio,
             duration: audioDuration != nil ? .finite(audioDuration!) : nil,
             artwork: Artwork(id: String(media.sourceWork.id)) { _ in
-                let (data, _) = try await URLSession.shared.data(from: URL(string: media.sourceWork.mainCoverUrl)!)
+                guard let url = URL(string: media.sourceWork.mainCoverUrl) else { throw URLError(.badURL) }
+                let data = try await ArtworkLoader.data(for: url)
                 return try ArtworkRepresentation(data: data)
             }
         )

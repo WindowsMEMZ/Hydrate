@@ -6,7 +6,6 @@
 //
 
 import SwiftUI
-import SDWebImageSwiftUI
 
 @MainActor
 final class PlayerSheetTransition {
@@ -45,14 +44,38 @@ struct PlayerCover: UIViewRepresentable {
         proposal.replacingUnspecifiedDimensions()
     }
     
+    func makeCoordinator() -> Coordinator {
+        Coordinator()
+    }
+    
     func updateUIView(_ view: UIImageView, context: Context) {
         view.layer.cornerRadius = isThumbnail ? 8 : 12
-        let imageURL = URL(string: url)
-        guard view.sd_imageURL != imageURL else { return }
+        let coordinator = context.coordinator
+        guard coordinator.url != url else { return }
+        coordinator.url = url
+        coordinator.task?.cancel()
         let placeholder = isThumbnail ? nil : transition.thumbnail?.image
-        view.sd_setImage(with: imageURL, placeholderImage: placeholder) { image, _, _, _ in
-            onLoad?(image ?? placeholder)
+        view.image = placeholder
+        coordinator.task = Task { @MainActor [weak view] in
+            let image: UIImage?
+            if let url = URL(string: url) {
+                image = try? await ArtworkLoader.image(for: url)
+            } else {
+                image = nil
+            }
+            guard !Task.isCancelled, let view else { return }
+            view.image = image ?? placeholder
+            onLoad?(view.image)
         }
+    }
+    
+    static func dismantleUIView(_ uiView: UIImageView, coordinator: Coordinator) {
+        coordinator.task?.cancel()
+    }
+    
+    final class Coordinator {
+        var url: String?
+        var task: Task<Void, Never>?
     }
 }
 

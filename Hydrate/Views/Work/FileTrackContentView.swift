@@ -7,33 +7,23 @@
 
 import OSLog
 import SwiftUI
-import NotifKit
 import SafariServices
-import SDWebImageSwiftUI
-@_spi(Advanced) import SwiftUIIntrospect
 
 struct FileTrackContentView: View {
     var track: TrackStructure
     var work: Work
     @Environment(\.dismiss) private var dismiss
     var body: some View {
+        let url = DownloadManager.shared.contentURL(track: track, of: work)
+            ?? track.mediaStreamUrl.flatMap { URL(string: $0) }
         Group {
             switch track.type {
             case .text:
-                TextTrackContentView(url: URL(
-                    string: DownloadManager.shared.contentURL(track: track, of: work)?.absoluteString
-                    ?? track.mediaStreamUrl ?? ""
-                ))
+                TextTrackContentView(url: url)
             case .image:
-                ImageTrackContentView(url: URL(
-                    string: DownloadManager.shared.contentURL(track: track, of: work)?.absoluteString
-                    ?? track.mediaStreamUrl ?? ""
-                ))
+                ImageTrackContentView(url: url)
             case .other:
-                OtherTrackContentView(url: URL(
-                    string: DownloadManager.shared.contentURL(track: track, of: work)?.absoluteString
-                    ?? track.mediaStreamUrl ?? ""
-                ))
+                OtherTrackContentView(url: url)
             default: EmptyView()
             }
         }
@@ -56,11 +46,12 @@ private struct TextTrackContentView: View {
     var body: some View {
         if let url, !isFailedToLoadContent {
             if let content {
-                TextEditor(text: .constant(content))
-                    .introspect(.textEditor, on: .iOS(.v26...)) { textView in
-                        textView.isEditable = false
-                        textView.isSelectable = true
-                    }
+                ScrollView {
+                    Text(verbatim: content)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .textSelection(.enabled)
+                        .padding()
+                }
             } else {
                 ProgressView()
                     .controlSize(.large)
@@ -107,26 +98,19 @@ private struct TextTrackContentView: View {
 
 private struct ImageTrackContentView: View {
     var url: URL?
-    @State private var platformImage: PlatformImage?
+    @State private var platformImage: UIImage?
     var body: some View {
         if let url {
-            WebImage(url: url) { image in
-                image
-                    .resizable()
-                    .scaledToFit()
-            } placeholder: {
-                ProgressView()
-                    .controlSize(.large)
-            }
-            .onSuccess { image, _, _ in
+            RemoteImage(url: url, showsProgress: true) { image in
                 platformImage = image
             }
+            .scaledToFit()
             .toolbar {
                 if let platformImage {
                     ToolbarItem(placement: .topBarTrailing) {
                         Button("存储到相册", systemImage: "square.and.arrow.down") {
                             UIImageWriteToSavedPhotosAlbum(platformImage, nil, nil, nil)
-                            NKTipper.automaticStyle.present(text: "已存储", symbol: "checkmark.circle.fill")
+                            Toast.done.show(String(localized: "已存储"))
                         }
                     }
                 }

@@ -6,72 +6,62 @@
 //
 
 import Foundation
-import SwiftyJSON
 
 enum Networking {
-    static func requestJSON(
+    static func requestWorks(
         _ url: String,
         method: Method = .get,
         parameters: [String: (any Sendable)?]? = nil,
         headers: [String: String] = [:]
-    ) async -> sending Result<JSON, Error> {
-        do {
-            let data = try await requestData(url, method: method, parameters: parameters, headers: headers)
-            if data.isEmpty && (method == .put || method == .delete) {
-                return .success(.null)
-            }
-            return .success(try JSON(data: data, options: .fragmentsAllowed))
-        } catch {
-            return .failure(error)
-        }
+    ) async throws -> WorkPage {
+        let data = try await requestData(url, method: method, parameters: parameters, headers: headers)
+        return try JSONDecoder().decode(WorkPage.self, from: data)
     }
     
-    static func requestJSON(
+    static func requestWorks(
         _ url: String,
         method: Method = .get,
         parameters: [String: (any Sendable)?]? = nil,
         headers: [String: String] = [:],
-        callback: @escaping @MainActor (JSON, Bool) -> Void
+        callback: @escaping @MainActor (WorkPage?) -> Void
     ) {
         Task { @MainActor in
-            switch await requestJSON(url, method: method, parameters: parameters, headers: headers) {
-            case .success(let json):
-                callback(json, true)
-            case .failure(let NetworkError.http(_, data)):
-                callback((try? JSON(data: data)) ?? .null, false)
-            case .failure:
-                callback(.null, false)
+            let page = try? await requestWorks(url, method: method, parameters: parameters, headers: headers)
+            callback(page)
+        }
+    }
+    
+    static func authenticate(
+        _ url: String,
+        parameters: [String: (any Sendable)?],
+        callback: @escaping @MainActor (AccountResponse?) -> Void
+    ) {
+        Task { @MainActor in
+            do {
+                let data = try await requestData(url, method: .post, parameters: parameters)
+                callback(try JSONDecoder().decode(AccountResponse.self, from: data))
+            } catch NetworkError.http(_, let data) {
+                let response = try? JSONDecoder().decode(AccountResponse.self, from: data)
+                callback(AccountResponse(error: response?.error))
+            } catch {
+                callback(nil)
             }
         }
     }
     
-    static func requestString(
-        _ url: String,
-        headers: [String: String] = [:]
-    ) async -> Result<String, Error> {
-        do {
-            let data = try await requestData(url, method: .get, parameters: nil, headers: headers)
-            guard let string = String(data: data, encoding: .utf8) else {
-                throw URLError(.cannotDecodeContentData)
-            }
-            return .success(string)
-        } catch {
-            return .failure(error)
-        }
-    }
-    
-    static func requestString(
-        _ url: String,
-        headers: [String: String] = [:],
-        callback: @escaping @MainActor (String, Bool) -> Void
+    static func setFavorite(
+        _ favorite: Bool,
+        for workID: Int,
+        completion: @escaping @MainActor (Bool) -> Void = { _ in }
     ) {
-        Task { @MainActor in
-            switch await requestString(url, headers: headers) {
-            case .success(let string):
-                callback(string, true)
-            case .failure:
-                callback("", false)
-            }
+        let url = "https://api.asmr.one/api/review"
+        requestData(
+            favorite ? url : "\(url)?work_id=\(workID)",
+            method: favorite ? .put : .delete,
+            parameters: favorite ? ["work_id": workID, "rating": 5, "review_text": nil, "progress": nil] : nil,
+            headers: globalRequestHeaders
+        ) { _, success in
+            completion(success)
         }
     }
     
@@ -135,6 +125,16 @@ enum Networking {
                 task?.cancel()
             }
             task.resume()
+        }
+    }
+    
+    struct AccountResponse: Decodable {
+        var token: String?
+        var user: User?
+        var error: String?
+        
+        struct User: Decodable {
+            let name: String
         }
     }
     

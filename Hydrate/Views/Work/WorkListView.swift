@@ -6,7 +6,6 @@
 //
 
 import SwiftUI
-import SDWebImageSwiftUI
 
 struct WorkListView: View {
     var works: [Work]
@@ -17,7 +16,6 @@ struct WorkListView: View {
     
     init(works: [Work]) {
         self.works = works
-        self.style = .horizontalScroll
     }
     
     var body: some View {
@@ -25,69 +23,7 @@ struct WorkListView: View {
         case .horizontalScroll:
             ScrollView(.horizontal) {
                 LazyHStack(spacing: 0) {
-                    if !works.isEmpty {
-                        ForEach(works) { work in
-                            NavigationLink {
-                                WorkDetailView(id: work.id)
-                                    .navigationTransition(.zoom(sourceID: work.id, in: navigationNamespace))
-                            } label: {
-                                VStack(alignment: .leading) {
-                                    WebImage(url: URL(string: work.mainCoverUrl)) { image in
-                                        image.resizable()
-                                    } placeholder: {
-                                        Rectangle()
-                                            .fill(Color.gray)
-                                            .redacted(reason: .placeholder)
-                                    }
-                                    .scaledToFill()
-                                    .frame(width: 150, height: 150)
-                                    .clipped()
-                                    .cornerRadius(7)
-                                    .matchedTransitionSource(id: work.id, in: navigationNamespace)
-                                    Text(work.title)
-                                        .font(.system(size: 12, weight: .medium))
-                                        .lineLimit(1)
-                                        .foregroundStyle(Color.primary)
-                                    Text(work.vas.map { $0.name }.joined(separator: "/"))
-                                        .font(.system(size: 12))
-                                        .lineLimit(1)
-                                        .foregroundStyle(.gray)
-                                }
-                                .frame(width: 160)
-                            }
-                            .contextMenu {
-                                work.contextActions
-                            } preview: {
-                                work.previewView
-                            }
-                            .onAppear {
-                                if work.id == works.last?.id {
-                                    onLastItemAppear?()
-                                }
-                            }
-                        }
-                    } else {
-                        ForEach(0...5, id: \.self) { _ in
-                            VStack(alignment: .leading) {
-                                Rectangle()
-                                    .fill(Color.gray)
-                                    .frame(width: 150, height: 150)
-                                    .cornerRadius(7)
-                                    .redacted(reason: .placeholder)
-                                Text(verbatim: "Title")
-                                    .font(.system(size: 12, weight: .medium))
-                                    .lineLimit(1)
-                                    .foregroundStyle(Color.primary)
-                                    .redacted(reason: .placeholder)
-                                Text(verbatim: "Placeholder")
-                                    .font(.system(size: 12))
-                                    .lineLimit(1)
-                                    .foregroundStyle(.gray)
-                                    .redacted(reason: .placeholder)
-                            }
-                            .frame(width: 160)
-                        }
-                    }
+                    cards(size: 150, placeholderCount: 6)
                 }
                 .scrollTargetLayout()
                 .scrollTransition { content, _ in
@@ -99,100 +35,29 @@ struct WorkListView: View {
             .scrollTargetBehavior(.viewAligned)
             .padding(.horizontal, -16)
         case .grid:
-            LazyVGrid(columns: [.init(), .init()], spacing: 6) {
-                if !works.isEmpty {
-                    ForEach(works) { work in
-                        NavigationLink {
-                            WorkDetailView(id: work.id)
-                                .navigationTransition(.zoom(sourceID: work.id, in: navigationNamespace))
-                        } label: {
-                            VStack(alignment: .leading) {
-                                WebImage(url: URL(string: work.mainCoverUrl)) { image in
-                                    image.resizable()
-                                } placeholder: {
-                                    Rectangle()
-                                        .fill(Color.gray)
-                                        .redacted(reason: .placeholder)
-                                }
-                                .scaledToFill()
-                                .frame(width: sceneDelegate.keyWindowBounds.width / 2 - 24, height: sceneDelegate.keyWindowBounds.width / 2 - 24)
-                                .clipped()
-                                .cornerRadius(7)
-                                .overlay(RoundedRectangle(cornerRadius: 7).strokeBorder(Color.gray.opacity(0.6)))
-                                .matchedTransitionSource(id: work.id, in: navigationNamespace)
-                                Text(work.title)
-                                    .font(.system(size: 12, weight: .medium))
-                                    .lineLimit(1)
-                                    .foregroundStyle(Color.primary)
-                                Text(work.vas.map { $0.name }.joined(separator: "/"))
-                                    .font(.system(size: 12))
-                                    .lineLimit(1)
-                                    .foregroundStyle(.gray)
-                            }
-                        }
-                        .contextMenu {
-                            work.contextActions
-                        } preview: {
-                            work.previewView
-                        }
-                        .onAppear {
-                            if work.id == works.last?.id {
-                                onLastItemAppear?()
-                            }
-                        }
-                    }
-                } else {
-                    ForEach(0...9, id: \.self) { _ in
-                        VStack(alignment: .leading) {
-                            Rectangle()
-                                .fill(Color.gray)
-                                .frame(width: sceneDelegate.keyWindowBounds.width / 2 - 24, height: sceneDelegate.keyWindowBounds.width / 2 - 24)
-                                .cornerRadius(7)
-                                .overlay(RoundedRectangle(cornerRadius: 7).strokeBorder(Color.gray.opacity(0.6)))
-                                .redacted(reason: .placeholder)
-                            Text(verbatim: "Title")
-                                .font(.system(size: 12, weight: .medium))
-                                .lineLimit(1)
-                                .foregroundStyle(Color.primary)
-                                .redacted(reason: .placeholder)
-                            Text(verbatim: "Placeholder")
-                                .font(.system(size: 12))
-                                .lineLimit(1)
-                                .foregroundStyle(.gray)
-                                .redacted(reason: .placeholder)
-                        }
-                    }
+            HStack {
+                Spacer()
+                LazyVGrid(columns: [.init(), .init()], spacing: 6) {
+                    cards(size: max(0, sceneDelegate.keyWindowBounds.width / 2 - 24), placeholderCount: 10)
                 }
-            }
-            .wrapIf(true) { content in
-                HStack {
-                    Spacer()
-                    content
-                    Spacer()
-                }
+                Spacer()
             }
             .padding(.horizontal, -10)
         case .plain:
             ForEach(works) { work in
                 NavigationLink { WorkDetailView(id: work.id) } label: {
                     HStack {
-                        WebImage(url: URL(string: work.mainCoverUrl)) { image in
-                            image.resizable()
-                        } placeholder: {
-                            Rectangle()
-                                .fill(Color.gray)
-                                .redacted(reason: .placeholder)
-                        }
-                        .scaledToFill()
-                        .frame(width: 60, height: 60)
-                        .clipped()
-                        .cornerRadius(6)
+                        RemoteImage(url: URL(string: work.mainCoverUrl))
+                            .scaledToFill()
+                            .frame(width: 60, height: 60)
+                            .clipped()
+                            .cornerRadius(6)
                         VStack(alignment: .leading) {
                             Text(work.title)
                                 .font(.system(size: 13))
                                 .lineLimit(1)
                                 .foregroundStyle(Color.primary)
-                            Text(work.vas.map { $0.name }.joined(separator: "/"))
+                            Text(work.artistNames)
                                 .font(.system(size: 12))
                                 .lineLimit(1)
                                 .foregroundStyle(.gray)
@@ -215,6 +80,63 @@ struct WorkListView: View {
                 }
             }
         }
+    }
+    
+    @ViewBuilder
+    private func cards(size: CGFloat, placeholderCount: Int) -> some View {
+        if works.isEmpty {
+            ForEach(0..<placeholderCount, id: \.self) { _ in
+                card(for: nil, size: size)
+                    .redacted(reason: .placeholder)
+            }
+        } else {
+            ForEach(works) { work in
+                NavigationLink {
+                    WorkDetailView(id: work.id)
+                        .navigationTransition(.zoom(sourceID: work.id, in: navigationNamespace))
+                } label: {
+                    card(for: work, size: size)
+                }
+                .contextMenu {
+                    work.contextActions
+                } preview: {
+                    work.previewView
+                }
+                .onAppear {
+                    if work.id == works.last?.id {
+                        onLastItemAppear?()
+                    }
+                }
+            }
+        }
+    }
+    
+    private func card(for work: Work?, size: CGFloat) -> some View {
+        VStack(alignment: .leading) {
+            let cover = RemoteImage(url: work.flatMap { URL(string: $0.mainCoverUrl) })
+                .scaledToFill()
+                .frame(width: size, height: size)
+                .clipShape(.rect(cornerRadius: 7))
+                .overlay {
+                    if style == .grid {
+                        RoundedRectangle(cornerRadius: 7).strokeBorder(Color.gray.opacity(0.6))
+                    }
+                }
+            if let work {
+                cover.matchedTransitionSource(id: work.id, in: navigationNamespace)
+            } else {
+                cover
+            }
+            Text(work?.title ?? "Title")
+                .font(.system(size: 12, weight: .medium))
+                .foregroundStyle(Color.primary)
+            Text(work?.artistNames ?? "Placeholder")
+                .font(.system(size: 12))
+                .foregroundStyle(.gray)
+        }
+        .lineLimit(1)
+        .frame(width: style == .horizontalScroll ? size : nil, alignment: .leading)
+        .padding(.horizontal, style == .horizontalScroll ? 5 : 0)
     }
     
     enum WorkListViewStyle {

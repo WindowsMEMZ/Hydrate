@@ -6,7 +6,6 @@
 //
 
 import SwiftUI
-import SDWebImageSwiftUI
 
 private let formatter = ByteCountFormatter()
 
@@ -28,21 +27,14 @@ private struct StorageWorksView: View {
                         ForEach(works) { work in
                             NavigationLink(destination: { StorageWorkContentsView(work: work) }) {
                                 HStack {
-                                    WebImage(url: URL(string: work.mainCoverUrl)) { image in
-                                        image
-                                    } placeholder: {
-                                        Rectangle()
-                                            .fill(.secondary)
-                                            .redacted(reason: .placeholder)
-                                    }
-                                    .resizable()
-                                    .scaledToFill()
-                                    .frame(width: 40, height: 40)
-                                    .clipShape(RoundedRectangle(cornerRadius: 8))
+                                    RemoteImage(url: URL(string: work.mainCoverUrl), placeholder: .secondary)
+                                        .scaledToFill()
+                                        .frame(width: 40, height: 40)
+                                        .clipShape(RoundedRectangle(cornerRadius: 8))
                                     VStack(alignment: .leading) {
                                         Text(work.title)
                                             .marquee()
-                                        Text(work.vas.map { $0.name }.joined(separator: "/"))
+                                        Text(work.artistNames)
                                             .font(.caption)
                                             .foregroundStyle(.secondary)
                                             .marquee()

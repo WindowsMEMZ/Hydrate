@@ -7,10 +7,19 @@
 
 import SwiftUI
 
-struct Pagination: Decodable {
-    var currentPage: Int
-    var pageSize: Int
-    var totalCount: Int
+struct WorkPage: Decodable {
+    let works: [Work]
+    let pagination: Pagination?
+    
+    var totalPages: Int {
+        guard let pagination, pagination.pageSize > 0, pagination.totalCount > 0 else { return 1 }
+        return (pagination.totalCount - 1) / pagination.pageSize + 1
+    }
+    
+    struct Pagination: Decodable {
+        let pageSize: Int
+        let totalCount: Int
+    }
 }
 
 struct Work: Identifiable, Equatable, Codable {
@@ -43,6 +52,10 @@ struct Work: Identifiable, Equatable, Codable {
     var samCoverUrl: String
     var thumbnailCoverUrl: String
     var mainCoverUrl: String
+    
+    var artistNames: String {
+        vas.map(\.name).joined(separator: "/")
+    }
     
     var previewView: some View {
         _WorkPreviewView(work: self)
@@ -191,45 +204,39 @@ extension NowPlayingInfo {
     }
 }
 
-enum SearchToken: Identifiable, Hashable, Codable {
-    case tag(String)
-    case circle(String)
-    case va(String)
-    case duration(String)
-    case rate(String)
-    case price(String)
-    case sell(String)
-    case age(String)
-    case lang(String)
-    case antiTag(String)
-    case antiDuration(String)
-    case antiCircle(String)
-    case antiVA(String)
-    case antiAge(String)
-    case antiLang(String)
+struct SearchToken: Identifiable, Hashable, Codable {
+    let kind: Kind
+    let value: String
     
-    var id: String {
-        switch self {
-        case .tag(let string): string
-        case .circle(let string): string
-        case .va(let string): string
-        case .duration(let string): string
-        case .rate(let string): string
-        case .price(let string): string
-        case .sell(let string): string
-        case .age(let string): string
-        case .lang(let string): string
-        case .antiTag(let string): string
-        case .antiDuration(let string): string
-        case .antiCircle(let string): string
-        case .antiVA(let string): string
-        case .antiAge(let string): string
-        case .antiLang(let string): string
+    init(_ kind: Kind, _ value: String) {
+        self.kind = kind
+        self.value = value
+    }
+    
+    init?(prompt: String) {
+        guard prompt.first == "$", prompt.last == "$" else { return nil }
+        let parts = prompt.dropFirst().dropLast().split(separator: ":", maxSplits: 1)
+        guard parts.count == 2, let kind = Kind.allCases.first(where: { $0.prefix == parts[0] }) else { return nil }
+        self.init(kind, String(parts[1]))
+    }
+    
+    // Preserve the associated-value enum format used by saved searches.
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: Kind.self)
+        guard container.allKeys.count == 1, let kind = container.allKeys.first else {
+            throw DecodingError.dataCorrupted(.init(codingPath: decoder.codingPath, debugDescription: "Invalid search token"))
         }
+        self.init(kind, try container.decode(Payload.self, forKey: kind)._0)
+    }
+    
+    var id: Self { self }
+    
+    var searchPrompt: String {
+        "$\(kind.prefix):\(value)$ "
     }
     
     var representingSymbol: String {
-        switch self {
+        switch kind {
         case .tag: "tag"
         case .circle: "person.3"
         case .va: "person"
@@ -248,58 +255,30 @@ enum SearchToken: Identifiable, Hashable, Codable {
         }
     }
     
-    var searchPrompt: String {
-        switch self {
-        case .tag(let string): "$tag:\(string)$ "
-        case .circle(let string): "$circle:\(string)$ "
-        case .va(let string): "$va:\(string)$ "
-        case .duration(let string): "$duration:\(string)$ "
-        case .rate(let string): "$rate:\(string)$ "
-        case .price(let string): "$price:\(string)$ "
-        case .sell(let string): "$sell:\(string)$ "
-        case .age(let string): "$age:\(string)$ "
-        case .lang(let string): "$lang:\(string)$ "
-        case .antiTag(let string): "$-tag:\(string)$ "
-        case .antiDuration(let string): "$-duration:\(string)$ "
-        case .antiCircle(let string): "$-circle:\(string)$ "
-        case .antiVA(let string): "$-va:\(string)$ "
-        case .antiAge(let string): "$-age:\(string)$ "
-        case .antiLang(let string): "$-lang:\(string)$ "
+    func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: Kind.self)
+        try container.encode(Payload(_0: value), forKey: kind)
+    }
+    
+    enum Kind: String, CodingKey, CaseIterable {
+        case tag, circle, va, duration, rate, price, sell, age, lang
+        case antiTag, antiDuration, antiCircle, antiVA, antiAge, antiLang
+        
+        var prefix: String {
+            switch self {
+            case .antiTag: "-tag"
+            case .antiDuration: "-duration"
+            case .antiCircle: "-circle"
+            case .antiVA: "-va"
+            case .antiAge: "-age"
+            case .antiLang: "-lang"
+            default: rawValue
+            }
         }
     }
-}
-extension SearchToken {
-    init?(prompt: String) {
-        var prompt = prompt
-        // $tag:someTag$
-        // 1 2 3   4   5
-        guard prompt.count >= 5
-                && prompt.removeFirst() == "$"
-                && prompt.removeLast() == "$" else {
-            return nil
-        }
-        
-        let _sepPrompt = prompt.split(separator: ":", maxSplits: 1)
-        guard _sepPrompt.count == 2 else { return nil }
-        let (type, content) = (_sepPrompt[0], String(_sepPrompt[1]))
-        switch type {
-        case "tag": self = .tag(content)
-        case "circle": self = .circle(content)
-        case "va": self = .va(content)
-        case "duration": self = .duration(content)
-        case "rate": self = .rate(content)
-        case "price": self = .price(content)
-        case "sell": self = .sell(content)
-        case "age": self = .age(content)
-        case "lang": self = .lang(content)
-        case "-tag": self = .antiTag(content)
-        case "-duration": self = .antiDuration(content)
-        case "-circie": self = .antiCircle(content)
-        case "-va": self = .antiVA(content)
-        case "-age": self = .antiAge(content)
-        case "-lang": self = .antiLang(content)
-        default: return nil
-        }
+    
+    private struct Payload: Codable {
+        let _0: String
     }
 }
 

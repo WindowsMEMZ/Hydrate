@@ -6,7 +6,6 @@
 //
 
 import SwiftUI
-import SDWebImageSwiftUI
 
 struct HomeView: View {
     @Namespace var allWorkNavigationNamespace
@@ -65,7 +64,7 @@ struct HomeView: View {
     
     func refresh() {
         if !accountToken.isEmpty {
-            Networking.requestJSON(
+            Networking.requestWorks(
                 "https://api.asmr.one/api/recommender/recommend-for-user",
                 method: .post,
                 parameters: [
@@ -76,16 +75,13 @@ struct HomeView: View {
                     "withPlaylistStatus": [Int]()
                 ],
                 headers: globalRequestHeaders
-            ) { respJson, isSuccess in
-                if isSuccess {
-                    userSuggestionWorks = (try? JSONDecoder().decode(
-                        [Work].self,
-                        from: try! respJson["works"].rawData()
-                    )) ?? []
+            ) { page in
+                if let page {
+                    userSuggestionWorks = page.works
                 }
             }
         }
-        Networking.requestJSON(
+        Networking.requestWorks(
             "https://api.asmr.one/api/recommender/popular",
             method: .post,
             parameters: [
@@ -95,36 +91,27 @@ struct HomeView: View {
                 "localSubtitledWorks": [Int](),
                 "withPlaylistStatus": [Int]()
             ]
-        ) { respJson, isSuccess in
-            if isSuccess {
-                popularWorks = (try? JSONDecoder().decode(
-                    [Work].self,
-                    from: try! respJson["works"].rawData()
-                )) ?? []
+        ) { page in
+            if let page {
+                popularWorks = page.works
             }
         }
         currentPage = 1
         totalPage = 0
-        Networking.requestJSON("https://api.asmr.one/api/works?order=create_date&sort=desc&page=1&subtitle=0") { respJson, isSuccess in
-            if isSuccess {
-                allWorks = (try? JSONDecoder().decode(
-                    [Work].self,
-                    from: try! respJson["works"].rawData()
-                )) ?? []
-                totalPage = (respJson["pagination"]["totalCount"].int ?? 1) / (respJson["pagination"]["pageSize"].int ?? 1) + 1
+        Networking.requestWorks("https://api.asmr.one/api/works?order=create_date&sort=desc&page=1&subtitle=0") { page in
+            if let page {
+                allWorks = page.works
+                totalPage = page.totalPages
                 currentPage += 1
             }
         }
     }
     func loadMore() {
         isLoadingMore = true
-        Networking.requestJSON("https://api.asmr.one/api/works?order=create_date&sort=desc&page=\(currentPage)&subtitle=0") { respJson, isSuccess in
-            if isSuccess {
-                allWorks += (try? JSONDecoder().decode(
-                    [Work].self,
-                    from: try! respJson["works"].rawData()
-                )) ?? []
-                totalPage = (respJson["pagination"]["totalCount"].int ?? 1) / (respJson["pagination"]["pageSize"].int ?? 1) + 1
+        Networking.requestWorks("https://api.asmr.one/api/works?order=create_date&sort=desc&page=\(currentPage)&subtitle=0") { page in
+            if let page {
+                allWorks += page.works
+                totalPage = page.totalPages
                 currentPage += 1
             }
             isLoadingMore = false

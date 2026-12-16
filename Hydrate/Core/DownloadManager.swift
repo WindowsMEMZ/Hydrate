@@ -92,21 +92,21 @@ final class DownloadManager: NSObject {
             await withTaskGroup { group in
                 group.addTask {
                     if let url = URL(string: work.mainCoverUrl) {
-                        return (0, try? await URLSession.shared.data(from: url))
+                        return (0, try? await ArtworkLoader.data(for: url))
                     } else {
                         return (0, nil)
                     }
                 }
                 group.addTask {
                     if let url = URL(string: work.samCoverUrl) {
-                        return (1, try? await URLSession.shared.data(from: url))
+                        return (1, try? await ArtworkLoader.data(for: url))
                     } else {
                         return (1, nil)
                     }
                 }
                 group.addTask {
                     if let url = URL(string: work.thumbnailCoverUrl) {
-                        return (2, try? await URLSession.shared.data(from: url))
+                        return (2, try? await ArtworkLoader.data(for: url))
                     } else {
                         return (2, nil)
                     }
@@ -133,7 +133,7 @@ final class DownloadManager: NSObject {
                     default: continue
                     }
                     
-                    guard let data = result?.0 else { continue }
+                    guard let data = result else { continue }
                     try? data.write(to: destination)
                 }
             }

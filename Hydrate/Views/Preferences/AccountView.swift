@@ -6,7 +6,6 @@
 //
 
 import SwiftUI
-import NotifKit
 import Translation
 
 struct AccountView: View {
@@ -36,10 +35,10 @@ struct AccountView: View {
                         }
                     }
                 } else {
-                    NavigationLink(destination: { LoginView() }, label: {
+                    NavigationLink(destination: { AuthenticationView(isRegistration: false) }, label: {
                         Label("登录", systemImage: "key.fill")
                     })
-                    NavigationLink(destination: { RegisterView() }, label: {
+                    NavigationLink(destination: { AuthenticationView(isRegistration: true) }, label: {
                         Label("注册", systemImage: "person.badge.plus")
                     })
                 }
@@ -125,112 +124,63 @@ struct AccountView: View {
         }
     }
     
-    struct LoginView: View {
-        @Environment(\.dismiss) var dismiss
-        @AppStorage("AccountToken") var accountToken = ""
-        @AppStorage("CachedUserName") var cachedUserName = ""
-        @State var usernameInput = ""
-        @State var passwordInput = ""
-        @State var isLoggingIn = false
-        var body: some View {
-            Form {
-                Section {
-                    TextField("用户名", text: $usernameInput)
-                        .autocorrectionDisabled()
-                    SecureField("密码", text: $passwordInput)
-                }
-                Section {
-                    Button(action: {
-                        isLoggingIn = true
-                        Networking.requestJSON(
-                            "https://api.asmr.one/api/auth/me",
-                            method: .post,
-                            parameters: ["name": usernameInput, "password": passwordInput]
-                        ) { respJson, isSuccess in
-                            if isSuccess, let token = respJson["token"].string, let username = respJson["user"]["name"].string {
-                                accountToken = token
-                                cachedUserName = username
-                                dismiss()
-                            } else if let error = respJson["error"].string {
-                                NKTipper.automaticStyle.present(text: error, symbol: "xmark.circle.fill")
-                            } else {
-                                NKTipper.automaticStyle.present(text: "未知错误", symbol: "xmark.circle.fill")
-                            }
-                            isLoggingIn = false
-                        }
-                    }, label: {
-                        if !isLoggingIn {
-                            Text("登录")
-                        } else {
-                            HStack {
-                                Spacer()
-                                ProgressView()
-                                Spacer()
-                            }
-                        }
-                    })
-                    .disabled(usernameInput.isEmpty || passwordInput.isEmpty || isLoggingIn)
-                }
-            }
-            .navigationTitle("登录")
-            .interactiveDismissDisabled(!usernameInput.isEmpty || !passwordInput.isEmpty)
+    private struct AuthenticationView: View {
+        let isRegistration: Bool
+        
+        @Environment(\.dismiss) private var dismiss
+        @AppStorage("AccountToken") private var accountToken = ""
+        @AppStorage("CachedUserName") private var cachedUserName = ""
+        @State private var username = ""
+        @State private var password = ""
+        @State private var confirmation = ""
+        @State private var isSubmitting = false
+        
+        private var title: String {
+            isRegistration ? String(localized: "注册") : String(localized: "登录")
         }
-    }
-    struct RegisterView: View {
-        @Environment(\.dismiss) var dismiss
-        @AppStorage("AccountToken") var accountToken = ""
-        @AppStorage("CachedUserName") var cachedUserName = ""
-        @State var usernameInput = ""
-        @State var passwordInput = ""
-        @State var confirmPasswordInput = ""
-        @State var isRegistering = false
+        
         var body: some View {
             Form {
                 Section {
-                    TextField("用户名", text: $usernameInput)
+                    TextField("用户名", text: $username)
                         .autocorrectionDisabled()
-                    SecureField("密码", text: $passwordInput)
-                    SecureField("确认密码", text: $confirmPasswordInput)
+                    SecureField("密码", text: $password)
+                    if isRegistration {
+                        SecureField("确认密码", text: $confirmation)
+                    }
                 }
                 Section {
-                    Button(action: {
-                        isRegistering = true
-                        Networking.requestJSON(
-                            "https://api.asmr.one/api/auth/reg",
-                            method: .post,
-                            parameters: [
-                                "name": usernameInput,
-                                "password": passwordInput,
-                                "recommenderUuid": UUID().uuidString
-                            ]
-                        ) { respJson, isSuccess in
-                            if isSuccess, let token = respJson["token"].string, let username = respJson["user"]["name"].string {
-                                accountToken = token
-                                cachedUserName = username
-                                dismiss()
-                            } else if let error = respJson["error"].string {
-                                NKTipper.automaticStyle.present(text: error, symbol: "xmark.circle.fill")
-                            } else {
-                                NKTipper.automaticStyle.present(text: "未知错误", symbol: "xmark.circle.fill")
-                            }
-                            isRegistering = false
-                        }
-                    }, label: {
-                        if !isRegistering {
-                            Text("注册")
+                    Button(action: submit) {
+                        if isSubmitting {
+                            ProgressView().frame(maxWidth: .infinity)
                         } else {
-                            HStack {
-                                Spacer()
-                                ProgressView()
-                                Spacer()
-                            }
+                            Text(title)
                         }
-                    })
-                    .disabled(usernameInput.isEmpty || passwordInput.isEmpty || passwordInput != confirmPasswordInput || isRegistering)
+                    }
+                    .disabled(isSubmitting || username.isEmpty || password.isEmpty || (isRegistration && password != confirmation))
                 }
             }
-            .navigationTitle("注册")
-            .interactiveDismissDisabled(!usernameInput.isEmpty || !passwordInput.isEmpty || !confirmPasswordInput.isEmpty)
+            .navigationTitle(title)
+            .interactiveDismissDisabled(!username.isEmpty || !password.isEmpty || !confirmation.isEmpty)
+        }
+        
+        private func submit() {
+            isSubmitting = true
+            var parameters = ["name": username, "password": password]
+            if isRegistration {
+                parameters["recommenderUuid"] = UUID().uuidString
+            }
+            let endpoint = isRegistration ? "reg" : "me"
+            Networking.authenticate("https://api.asmr.one/api/auth/\(endpoint)", parameters: parameters) { response in
+                isSubmitting = false
+                if let token = response?.token, let name = response?.user?.name {
+                    accountToken = token
+                    cachedUserName = name
+                    dismiss()
+                } else {
+                    Toast.error.show(response?.error ?? String(localized: "未知错误"))
+                }
+            }
         }
     }
 }

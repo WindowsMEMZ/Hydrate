@@ -6,7 +6,6 @@
 //
 
 import SwiftUI
-import SDWebImageSwiftUI
 
 struct LibraryView: View {
     @AppStorage("AccountToken") var accountToken = ""
@@ -78,12 +77,9 @@ struct LibraryView: View {
     
     private func refresh() {
         favoriteWorks = LibraryCache.shared.favoriteWorks
-        Networking.requestJSON("https://api.asmr.one/api/review?order=updated_at&sort=desc&page=1", headers: globalRequestHeaders) { respJson, isSuccess in
-            if isSuccess {
-                favoriteWorks = (try? JSONDecoder().decode(
-                    [Work].self,
-                    from: try! respJson["works"].rawData()
-                )) ?? []
+        Networking.requestWorks("https://api.asmr.one/api/review?order=updated_at&sort=desc&page=1", headers: globalRequestHeaders) { page in
+            if let page {
+                favoriteWorks = page.works
                 LibraryCache.shared.updateFavorites(favoriteWorks)
             }
         }
@@ -130,26 +126,20 @@ struct LibraryView: View {
         func refresh() {
             currentPage = 1
             totalPage = 0
-            Networking.requestJSON("https://api.asmr.one/api/review?order=updated_at&sort=desc&page=1", headers: globalRequestHeaders) { respJson, isSuccess in
-                if isSuccess {
-                    favoriteWorks = (try? JSONDecoder().decode(
-                        [Work].self,
-                        from: try! respJson["works"].rawData()
-                    )) ?? []
-                    totalPage = (respJson["pagination"]["totalCount"].int ?? 1) / (respJson["pagination"]["pageSize"].int ?? 1) + 1
+            Networking.requestWorks("https://api.asmr.one/api/review?order=updated_at&sort=desc&page=1", headers: globalRequestHeaders) { page in
+                if let page {
+                    favoriteWorks = page.works
+                    totalPage = page.totalPages
                     currentPage += 1
                 }
             }
         }
         func loadMore() {
             isLoadingMore = true
-            Networking.requestJSON("https://api.asmr.one/api/review?order=updated_at&sort=desc&page=\(currentPage)") { respJson, isSuccess in
-                if isSuccess {
-                    favoriteWorks += (try? JSONDecoder().decode(
-                        [Work].self,
-                        from: try! respJson["works"].rawData()
-                    )) ?? []
-                    totalPage = (respJson["pagination"]["totalCount"].int ?? 1) / (respJson["pagination"]["pageSize"].int ?? 1) + 1
+            Networking.requestWorks("https://api.asmr.one/api/review?order=updated_at&sort=desc&page=\(currentPage)") { page in
+                if let page {
+                    favoriteWorks += page.works
+                    totalPage = page.totalPages
                     currentPage += 1
                 }
                 isLoadingMore = false

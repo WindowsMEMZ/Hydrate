@@ -6,30 +6,22 @@
 //
 
 import SwiftUI
-import NotifKit
-import SDWebImageSwiftUI
 
 struct _WorkPreviewView: View {
     var work: Work
     var body: some View {
         VStack(alignment: .leading) {
-            WebImage(url: URL(string: work.mainCoverUrl)) { image in
-                image.resizable()
-            } placeholder: {
-                Rectangle()
-                    .fill(Color.gray)
-                    .redacted(reason: .placeholder)
-            }
-            .scaledToFill()
-            .frame(width: windowBounds.width - 100, height: windowBounds.width - 100)
-            .clipped()
-            .cornerRadius(8)
-            .padding(.horizontal)
-            .padding(.vertical, 5)
+            RemoteImage(url: URL(string: work.mainCoverUrl))
+                .scaledToFill()
+                .frame(width: windowBounds.width - 100, height: windowBounds.width - 100)
+                .clipped()
+                .cornerRadius(8)
+                .padding(.horizontal)
+                .padding(.vertical, 5)
             Group {
                 Text(work.title)
                     .font(.system(size: 16, weight: .semibold))
-                Text(work.vas.map { $0.name }.joined(separator: "/"))
+                Text(work.artistNames)
                     .foregroundStyle(.gray)
                 Spacer()
                     .frame(height: 3)
@@ -58,32 +50,23 @@ struct _WorkContextActions: View {
             if !accountToken.isEmpty {
                 if work.userRating != nil {
                     Button("从收藏中移除", systemImage: "trash", role: .destructive) {
-                        Networking.requestJSON(
-                            "https://api.asmr.one/api/review?work_id=\(work.id)",
-                            method: .delete,
-                            headers: globalRequestHeaders
-                        ) { _, isSuccess in
+                        Networking.setFavorite(false, for: work.id) { isSuccess in
                             if isSuccess {
                                 LibraryCache.shared.removeFavorite(work)
                             } else {
-                                NKTipper.automaticStyle.present(text: "移除时出错", symbol: "xmark.circle.fill")
+                                Toast.error.show(String(localized: "移除时出错"))
                             }
                             
                         }
                     }
                 } else {
                     Button("收藏", systemImage: "star") {
-                        Networking.requestJSON(
-                            "https://api.asmr.one/api/review",
-                            method: .put,
-                            parameters: ["work_id": work.id, "rating": 5, "review_text": nil, "progress": nil],
-                            headers: globalRequestHeaders
-                        ) { _, isSuccess in
+                        Networking.setFavorite(true, for: work.id) { isSuccess in
                             if isSuccess {
                                 LibraryCache.shared.addFavorite(work)
-                                NKTipper.automaticStyle.present(text: "已添加到收藏", symbol: "checkmark.circle.fill")
+                                Toast.done.show(String(localized: "已添加到收藏"))
                             } else {
-                                NKTipper.automaticStyle.present(text: "收藏时出错", symbol: "xmark.circle.fill")
+                                Toast.error.show(String(localized: "收藏时出错"))
                             }
                         }
                     }
